@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { loadConfig } from '../config/env.js';
 import type { Role } from '../generated/prisma/enums.js';
 import { createPrismaClient } from '../lib/prisma.js';
-import { slugify } from '../lib/slug.js';
 import { hashPassword } from '../modules/auth/password.js';
-import { CATEGORIES, CITIES, COUNTRY_CODES, COUNTRY_DEFAULT_TIMEZONES, MONTHLY_PLAN } from './seed-data.js';
+import { MONTHLY_PLAN } from './seed-data.js';
+import { seedReferenceData } from './seed-reference.js';
 
 // Idempotent seed:
 // - always: Admin from env variables (ADR 0003) and reference data (countries, cities, categories, plan);
@@ -51,49 +51,6 @@ async function upsertUser(user: {
   ]);
   console.info(`[seed] updated ${user.role.padEnd(7)} ${user.email}`);
   return existing.id;
-}
-
-/** Countries, launch cities, categories and the subscription plan. Safe to run in production. */
-async function seedReferenceData() {
-  const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-  for (const code of COUNTRY_CODES) {
-    const name = regionNames.of(code) ?? code;
-    const defaultTimezone = COUNTRY_DEFAULT_TIMEZONES[code] ?? null;
-    await prisma.country.upsert({
-      where: { code },
-      create: { code, name, defaultTimezone },
-      update: { name, defaultTimezone },
-    });
-  }
-
-  for (const city of CITIES) {
-    const country = await prisma.country.findUniqueOrThrow({ where: { code: city.country } });
-    const slug = slugify(city.name);
-    const data = {
-      name: city.name,
-      latitude: city.latitude,
-      longitude: city.longitude,
-      timezone: city.timezone,
-      status: 'approved' as const,
-    };
-    await prisma.city.upsert({
-      where: { countryId_slug: { countryId: country.id, slug } },
-      create: { countryId: country.id, slug, ...data },
-      update: data,
-    });
-  }
-
-  for (const [index, category] of CATEGORIES.entries()) {
-    const data = { name: category.name, kind: category.kind, icon: category.icon, sortOrder: index };
-    await prisma.category.upsert({ where: { slug: category.slug }, create: { slug: category.slug, ...data }, update: data });
-  }
-
-  const { code, ...plan } = MONTHLY_PLAN;
-  await prisma.subscriptionPlan.upsert({ where: { code }, create: { code, ...plan }, update: plan });
-
-  console.info(
-    `[seed] reference data: ${COUNTRY_CODES.length} countries, ${CITIES.length} cities, ${CATEGORIES.length} categories, plan "${code}"`,
-  );
 }
 
 /** Fixed ids, so re-running the seed updates the same demo rows instead of adding new ones. */
@@ -238,7 +195,7 @@ async function seedDemoMarketplace(touristId: string, guideId: string) {
 
 async function main() {
   await upsertUser({ email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, role: 'admin', firstName: 'Admin', lastName: 'BizKod' });
-  await seedReferenceData();
+  await seedReferenceData(prisma);
 
   if (config.nodeEnv !== 'production') {
     const touristId = await upsertUser({ email: 'turista@demo.local', password: 'Demo12345!', role: 'tourist', firstName: 'Ana', lastName: 'Turistić' });

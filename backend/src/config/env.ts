@@ -23,6 +23,27 @@ const EnvSchema = z.object({
       message: 'true is unsafe (bypasses rate limiting); use a hop count (e.g. 1) or a list of proxy IPs/subnets',
     })
     .default('false'),
+
+  // Marketplace rules (spec 0002, "Configuration"). Durations are whole hours or days.
+  COMMISSION_BPS: z.coerce.number().int().min(0).max(10_000).default(1000),
+  BOOKING_RESPOND_HOURS: z.coerce.number().int().positive().default(24),
+  BOOKING_PAY_RETRY_HOURS: z.coerce.number().int().positive().default(12),
+  BOOKING_MIN_LEAD_HOURS: z.coerce.number().int().min(0).default(2),
+  FREE_CANCELLATION_HOURS: z.coerce.number().int().min(0).default(48),
+  SUBSCRIPTION_GRACE_DAYS: z.coerce.number().int().min(0).default(3),
+  SUBSCRIPTION_RETRY_HOURS: z.coerce.number().int().positive().default(24),
+  NO_SHOW_REPORT_HOURS: z.coerce.number().int().positive().default(48),
+  REVIEW_WINDOW_DAYS: z.coerce.number().int().positive().default(14),
+  // Uploads and storage (ADR 0006).
+  UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
+  PENDING_FILE_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  // Only the local driver exists for now; "s3" is the planned next adapter.
+  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  STORAGE_LOCAL_DIR: z.string().trim().min(1).default('uploads'),
+  // Only the demo provider exists for now (ADR 0005).
+  PAYMENT_PROVIDER: z.enum(['demo']).default('demo'),
+  // Background job interval; 0 turns the timer off (tests).
+  JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
 });
 
 function parseTrustProxy(value: string): false | number | string {
@@ -44,6 +65,21 @@ export interface Config {
   authRateLimitMax: number;
   authRateLimitWindowMs: number;
   trustProxy: false | number | string;
+  commissionBps: number;
+  bookingRespondHours: number;
+  bookingPayRetryHours: number;
+  bookingMinLeadHours: number;
+  freeCancellationHours: number;
+  subscriptionGraceDays: number;
+  subscriptionRetryHours: number;
+  noShowReportHours: number;
+  reviewWindowDays: number;
+  uploadMaxBytes: number;
+  pendingFileTtlHours: number;
+  storageDriver: 'local';
+  storageLocalDir: string;
+  paymentProvider: 'demo';
+  jobsIntervalSeconds: number;
 }
 
 /** Reads and validates env variables. Throws (without secret values) if something is missing. */
@@ -67,5 +103,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     authRateLimitMax: e.AUTH_RATE_LIMIT_MAX,
     authRateLimitWindowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
     trustProxy: parseTrustProxy(e.TRUST_PROXY),
+    commissionBps: e.COMMISSION_BPS,
+    bookingRespondHours: e.BOOKING_RESPOND_HOURS,
+    bookingPayRetryHours: e.BOOKING_PAY_RETRY_HOURS,
+    bookingMinLeadHours: e.BOOKING_MIN_LEAD_HOURS,
+    freeCancellationHours: e.FREE_CANCELLATION_HOURS,
+    subscriptionGraceDays: e.SUBSCRIPTION_GRACE_DAYS,
+    subscriptionRetryHours: e.SUBSCRIPTION_RETRY_HOURS,
+    noShowReportHours: e.NO_SHOW_REPORT_HOURS,
+    reviewWindowDays: e.REVIEW_WINDOW_DAYS,
+    uploadMaxBytes: e.UPLOAD_MAX_BYTES,
+    pendingFileTtlHours: e.PENDING_FILE_TTL_HOURS,
+    storageDriver: e.STORAGE_DRIVER,
+    storageLocalDir: e.STORAGE_LOCAL_DIR,
+    paymentProvider: e.PAYMENT_PROVIDER,
+    jobsIntervalSeconds: e.JOBS_INTERVAL_SECONDS,
   };
 }
