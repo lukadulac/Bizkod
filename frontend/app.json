@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BizKod",
+    "name": "TripFolk",
     "slug": "bizkod",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,7 @@
     "scheme": "bizkod",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "adaptiveIcon": {
@@ -31,7 +31,7 @@
         {
           "backgroundColor": "#2E3A2F",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96
         }
       ],
       "expo-secure-store",
@@ -39,7 +39,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow BizKod to use your photos for your profile, experiences and reviews.",
+          "photosPermission": "Allow TripFolk to use your photos for your profile, experiences and reviews.",
           "cameraPermission": false
         }
       ]

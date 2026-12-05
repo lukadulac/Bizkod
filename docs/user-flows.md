@@ -139,6 +139,8 @@ The guide sees their earnings: paid bookings minus the 10% commission minus refu
 
 ## 13. Admin
 
+The admin works in a **web console** (browser, sidebar with Overview, Cities, Reports, Users). Tourists and guides use the **phone app**. An admin who logs in on a phone, or a tourist or guide who logs in on the web, sees a screen that points them to the right app (ADR 0008).
+
 - **Cities:** approve a proposed city, merge it into an existing one (draft services move with it), or reject it.
 - **Reports:** handle reports about no-shows, services, reviews or users; resolve or dismiss them with a note.
 - **Deactivate** a user or a service.

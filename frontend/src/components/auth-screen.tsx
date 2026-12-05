@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { ChevronLeft, Compass, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { GlassIconButton, GlassIconTile } from '@/components/glass-icon-button';
 import { HeaderBar, HeroHeader } from '@/components/hero-header';
 import { SceneArt, type SceneKind } from '@/components/scene-art';
@@ -40,12 +41,7 @@ export function AuthScreen(props: AuthScreenProps) {
           )}
         >
           <PhotoStack small={!props.tall} />
-          <View className="flex-row items-center gap-2.5">
-            <GlassIconTile icon={Compass} />
-            <Text className="font-display text-[16px] tracking-[0.3px] text-primary-foreground">
-              {t('common.appName')}
-            </Text>
-          </View>
+          <BrandLogo height={30} />
           <View className={cn('gap-1.5', props.tall ? 'mt-[88px]' : 'mt-14')}>
             <Text variant="h1" role="heading" className="text-primary-foreground">
               {props.title}
