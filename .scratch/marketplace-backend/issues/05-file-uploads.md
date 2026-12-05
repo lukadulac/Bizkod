@@ -6,11 +6,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/files` (multipart `file` + `purpose`, authenticated, rate-limited) returns 201 `{ id, url, thumbnailUrl }` with a `pending` row
-- [ ] A non-image or a disguised file (wrong magic bytes) returns 415 `UNSUPPORTED_FILE_TYPE`; over 5 MB returns 413 `FILE_TOO_LARGE`
-- [ ] The stored image has no EXIF/GPS, is at most 1600 px on the long side, and has a 400 px thumbnail; the key never contains the user's file name
-- [ ] `GET /api/files/:id` (and the thumbnail) streams the image; review photos are served only once their review is published
-- [ ] `attachFiles` rejects files the caller doesn't own, with the wrong purpose, or already attached (404/409), and marks attached files `ready` in the caller's transaction
-- [ ] Tests cover: valid upload, 415, 413, EXIF removed (upload a JPEG with GPS data and check the stored bytes), attaching someone else's file returns 404
+- [x] `POST /api/files` (multipart `file` + `purpose`, authenticated, rate-limited) returns 201 `{ id, url, thumbnailUrl }` with a `pending` row
+- [x] A non-image or a disguised file (wrong magic bytes) returns 415 `UNSUPPORTED_FILE_TYPE`; over 5 MB returns 413 `FILE_TOO_LARGE`
+- [x] The stored image has no EXIF/GPS, is at most 1600 px on the long side, and has a 400 px thumbnail; the key never contains the user's file name
+- [x] `GET /api/files/:id` (and the thumbnail) streams the image; review photos are served only once their review is published
+- [x] `attachFiles` rejects files the caller doesn't own, with the wrong purpose, or already attached (404/409), and marks attached files `ready` in the caller's transaction
+- [x] Tests cover: valid upload, 415, 413, EXIF removed (upload a JPEG with GPS data and check the stored bytes), attaching someone else's file returns 404
