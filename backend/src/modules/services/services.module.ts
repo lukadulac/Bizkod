@@ -14,6 +14,14 @@ export const servicesModule: FeatureModule = {
     const c = createServicesController(ctx);
     const guide = [requireAuth(ctx.config), requireRole('guide')];
 
+    const tourist = [requireAuth(ctx.config), requireRole('tourist')];
+
+    router.get('/services', c.search);
+    router.get('/guides', c.guides);
+    router.get('/favorites', ...tourist, c.favorites);
+    router.put('/favorites/:serviceId', ...tourist, c.addFavorite);
+    router.delete('/favorites/:serviceId', ...tourist, c.removeFavorite);
+
     router.post('/services', ...guide, validate(createServiceSchema), c.create);
     router.get('/services/mine', ...guide, c.mine);
     router.get('/services/:id', optionalAuth(ctx.config), c.get);
