@@ -1,0 +1,25 @@
+name: bizkod
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: bizkod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bizkod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bizkod}
+      POSTGRES_DB: ${POSTGRES_DB:-bizkod}
+    ports:
+      # 5433 na hostu da ne bi bio konflikt sa lokalnim Postgres-om na 5432
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
