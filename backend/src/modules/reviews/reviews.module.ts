@@ -11,6 +11,11 @@ import { createReviewsService } from './reviews.service.js';
 const createReviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(2000).optional(),
+  photoFileIds: z
+    .array(z.uuid())
+    .max(5)
+    .refine((ids) => new Set(ids).size === ids.length, 'Duplicate ids.')
+    .optional(),
 });
 const pageQuery = z.object(pageParams);
 

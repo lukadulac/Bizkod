@@ -2,12 +2,14 @@ import type { AppContext } from '../../app-context.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { addTime } from '../../lib/clock.js';
 import { Errors } from '../../lib/errors.js';
+import { createFilesService, imageView } from '../files/files.service.js';
 import { USER_BLOCK_INCLUDE, userBlock } from '../profiles/profile-view.js';
 import { canSee, type Viewer } from '../services/services.service.js';
 
 const REVIEW_INCLUDE = {
   author: { include: USER_BLOCK_INCLUDE },
   service: { select: { id: true, title: true } },
+  photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.ReviewInclude;
 type ReviewRow = Prisma.ReviewGetPayload<{ include: typeof REVIEW_INCLUDE }>;
 
@@ -23,16 +25,21 @@ export function reviewView(r: ReviewRow) {
     subjectId: r.subjectId,
     author: userBlock(r.author),
     service: r.service,
+    // Review photos are served only once the review is published (ADR 0006).
+    photos: r.publishedAt ? r.photos.map((p) => imageView(p.file)!) : [],
   };
 }
 
 export interface CreateReviewInput {
   rating: number;
   comment?: string;
+  /** Tourist reviews only, at most 5 (spec 0002, "Files"). */
+  photoFileIds?: string[];
 }
 
 export function createReviewsService(ctx: AppContext) {
   const { prisma, clock, config } = ctx;
+  const files = createFilesService(ctx);
 
   /**
    * Publishes reviews exactly once each and adds their ratings to the subject's profile and, for a
@@ -84,7 +91,7 @@ export function createReviewsService(ctx: AppContext) {
     publish,
 
     /** A participant reviews the other side of a completed booking, once, within the window. */
-    async create(bookingId: string, viewer: Viewer, input: CreateReviewInput, attach?: (tx: Prisma.TransactionClient, reviewId: string, direction: string) => Promise<void>) {
+    async create(bookingId: string, viewer: Viewer, input: CreateReviewInput) {
       const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { slot: true } });
       if (!booking) throw Errors.notFound();
       const role = booking.touristId === viewer.id ? 'tourist' : booking.guideId === viewer.id ? 'guide' : null;
@@ -94,6 +101,8 @@ export function createReviewsService(ctx: AppContext) {
       if (clock.now() >= addTime(booking.slot.endsAt, { days: config.reviewWindowDays })) throw Errors.deadlinePassed('The review window has closed.');
 
       const direction = role === 'tourist' ? 'tourist_to_guide' : 'guide_to_tourist';
+      const photoFileIds = input.photoFileIds ?? [];
+      if (photoFileIds.length > 0 && role !== 'tourist') throw Errors.validation({ photoFileIds: ['Only Tourists can add photos to a review.'] });
       try {
         const review = await prisma.$transaction(async (tx) => {
           const created = await tx.review.create({
@@ -108,7 +117,8 @@ export function createReviewsService(ctx: AppContext) {
               createdAt: clock.now(),
             },
           });
-          await attach?.(tx, created.id, direction);
+          await files.attachFiles(tx, { ownerId: viewer.id, fileIds: photoFileIds, purpose: 'review_photo' });
+          await tx.reviewPhoto.createMany({ data: photoFileIds.map((fileId, sortOrder) => ({ reviewId: created.id, fileId, sortOrder })) });
           return created;
         });
         await publishIfBothWrote(bookingId);

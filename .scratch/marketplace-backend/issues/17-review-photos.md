@@ -6,9 +6,9 @@
 
 **Blocked by:** 16, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `photoFileIds` (≤ 5, purpose `review_photo`, owned by the Tourist) is accepted on a `tourist_to_guide` review and refused on a Guide's review
-- [ ] Photos are attached in the same transaction as the review; someone else's file returns 404
-- [ ] Review responses include photo URLs and thumbnails once the review is published
-- [ ] Tests cover attaching photos, the 5-photo limit, refusal for Guides, and no photo URLs before publishing
+- [x] `photoFileIds` (≤ 5, purpose `review_photo`, owned by the Tourist) is accepted on a `tourist_to_guide` review and refused on a Guide's review
+- [x] Photos are attached in the same transaction as the review; someone else's file returns 404
+- [x] Review responses include photo URLs and thumbnails once the review is published
+- [x] Tests cover attaching photos, the 5-photo limit, refusal for Guides, and no photo URLs before publishing
