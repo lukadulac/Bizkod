@@ -3,7 +3,8 @@ import type { AppContext, FeatureModule } from '../../app-context.js';
 import { caller, idParam, parseQuery } from '../../lib/http.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
-import { listBookingsQuery, reserveSchema, type ReserveInput } from './bookings.schemas.js';
+import { z } from 'zod';
+import { listBookingsQuery, payBookingSchema, reserveSchema, type ReserveInput } from './bookings.schemas.js';
 import { createBookingsService } from './bookings.service.js';
 
 // Scope: reserve, accept/decline, pay, cancel and refunds, no-show, lists, contact reveal, guide
@@ -23,6 +24,16 @@ export const bookingsModule: FeatureModule = {
     });
     router.get('/bookings/:id', auth, async (req, res) => {
       res.json({ booking: await bookings.get(idParam(req), caller(req)) });
+    });
+    router.post('/bookings/:id/accept', auth, requireRole('guide'), async (req, res) => {
+      res.json(await bookings.accept(idParam(req), caller(req)));
+    });
+    router.post('/bookings/:id/decline', auth, requireRole('guide'), async (req, res) => {
+      res.json({ booking: await bookings.decline(idParam(req), caller(req)) });
+    });
+    router.post('/bookings/:id/pay', auth, requireRole('tourist'), validate(payBookingSchema), async (req, res) => {
+      const { paymentMethodId } = req.body as z.infer<typeof payBookingSchema>;
+      res.json({ booking: await bookings.pay(idParam(req), caller(req), paymentMethodId) });
     });
     return router;
   },

@@ -36,6 +36,8 @@ export function successfulPayment(b: Pick<BookingRow, 'payments'>) {
 export interface BookingViewExtras {
   /** Published guide_to_tourist reviews about the Tourist (Guide's view of a request). */
   touristReviews?: unknown[];
+  /** Lists leave the contact out: only GET /bookings/:id returns it (spec 0002, "Contact reveal"). */
+  list?: boolean;
 }
 
 /** A Booking as one of its participants (or an Admin) sees it. */
@@ -90,7 +92,7 @@ export function bookingView(b: BookingRow, role: BookingRole, now: Date, config:
       paymentMethod: { id: b.paymentMethod.id, brand: b.paymentMethod.brand, last4: b.paymentMethod.last4 },
     }),
     lastPayment: payment ? { status: payment.status, failureCode: payment.failureCode, createdAt: payment.createdAt } : null,
-    contact: role !== 'admin' && contactRevealed(b, now, config) ? contactFor(b, role) : null,
+    ...(!extras.list && { contact: role !== 'admin' && contactRevealed(b, now, config) ? contactFor(b, role) : null }),
   };
 }
 

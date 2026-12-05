@@ -5,7 +5,7 @@ import { addTime } from '../../lib/clock.js';
 import { violatedConstraint } from '../../lib/db-errors.js';
 import { Errors } from '../../lib/errors.js';
 import { USER_BLOCK_INCLUDE, userBlock } from '../profiles/profile-view.js';
-import { createPaymentsService } from '../payments/payments.service.js';
+import { createPaymentsService, isCardExpired } from '../payments/payments.service.js';
 import { SLOT_HOLDING_STATUSES } from '../services/slots.service.js';
 import { BOOKING_INCLUDE, bookingView, type BookingRole, type BookingRow } from './booking-view.js';
 import type { ReserveInput } from './bookings.schemas.js';
@@ -53,6 +53,44 @@ export function createBookingsService(ctx: AppContext) {
 
   async function view(b: BookingRow, role: BookingRole) {
     return bookingView(b, role, clock.now(), config, role !== 'tourist' ? { touristReviews: await reviewsAboutTourist(b.touristId) } : {});
+  }
+
+  /** The booking, if the caller has `role` in it; anyone else gets 404. */
+  async function asParticipant(id: string, viewer: Viewer, role?: 'tourist' | 'guide') {
+    const booking = await load(id);
+    const actual = roleIn(booking, viewer);
+    if (role && actual !== role) throw Errors.notFound();
+    return { booking, role: actual as 'tourist' | 'guide' };
+  }
+
+  /**
+   * One charge attempt for the booking's total with key `booking:<id>:attempt:<n>`. A removed or
+   * expired card fails without calling the provider.
+   */
+  async function charge(b: Booking, paymentMethodId: string) {
+    const card = await prisma.paymentMethod.findUniqueOrThrow({ where: { id: paymentMethodId } });
+    if (card.detachedAt || isCardExpired(card, clock.now())) return { ok: false as const, failureCode: 'card_unusable' };
+    const attempt = (await prisma.payment.count({ where: { bookingId: b.id } })) + 1;
+    return payments.chargeOnce({
+      payerId: b.touristId,
+      paymentMethodId,
+      amount: b.totalAmount,
+      currency: b.currency,
+      purpose: 'booking',
+      bookingId: b.id,
+      idempotencyKey: `booking:${b.id}:attempt:${attempt}`,
+    });
+  }
+
+  /**
+   * Moves a booking to `paid` after a successful charge, if it is still in `from`. If it changed
+   * meanwhile (canceled, expired), the money goes back at once.
+   */
+  async function markPaid(b: Booking, from: BookingStatus, paymentId: string) {
+    const { count } = await prisma.booking.updateMany({ where: { id: b.id, status: from }, data: { status: 'paid', paidAt: clock.now() } });
+    if (count === 1) return;
+    await payments.refundPayment({ paymentId, initiatedBy: 'system', reason: 'Booking changed during payment' });
+    throw Errors.invalidState('The booking changed while it was being paid; the payment was refunded.');
   }
 
   return {
@@ -118,8 +156,59 @@ export function createBookingsService(ctx: AppContext) {
       const now = clock.now();
       return {
         total,
-        bookings: rows.map((b) => bookingView(b, role, now, config)),
+        bookings: rows.map((b) => bookingView(b, role, now, config, { list: true })),
       };
+    },
+
+    /**
+     * The Guide accepts, which charges the Tourist's card at once (spec 0002, "Accept"). A failed
+     * charge leaves the booking `payment_failed` with a pay-by deadline; the response says why.
+     */
+    async accept(id: string, viewer: Viewer) {
+      const { booking } = await asParticipant(id, viewer, 'guide');
+      if (booking.status !== 'pending') throw Errors.invalidState('Only a pending request can be accepted.');
+      const now = clock.now();
+      if (now >= booking.respondBy) throw Errors.deadlinePassed('The time to answer this request has passed.');
+      const { count } = await prisma.booking.updateMany({ where: { id, status: 'pending', acceptedAt: null }, data: { acceptedAt: now } });
+      if (count !== 1) throw Errors.invalidState('This request is already being answered.');
+
+      const result = await charge(booking, booking.paymentMethodId);
+      if (result.ok) {
+        await markPaid(booking, 'pending', result.payment.id);
+      } else {
+        await prisma.booking.updateMany({
+          where: { id, status: 'pending' },
+          data: { status: 'payment_failed', payBy: earliest(addTime(now, { hours: config.bookingPayRetryHours }), booking.slot.startsAt) },
+        });
+      }
+      return {
+        booking: await view(await load(id), 'guide'),
+        payment: { ok: result.ok, failureCode: result.ok ? null : result.failureCode },
+      };
+    },
+
+    /** The Slot is free again. */
+    async decline(id: string, viewer: Viewer) {
+      await asParticipant(id, viewer, 'guide');
+      const { count } = await prisma.booking.updateMany({ where: { id, status: 'pending', acceptedAt: null }, data: { status: 'declined', declinedAt: clock.now() } });
+      if (count !== 1) throw Errors.invalidState('Only a pending request can be declined.');
+      return view(await load(id), 'guide');
+    },
+
+    /** The Tourist retries a failed payment before pay_by, optionally with another card. */
+    async pay(id: string, viewer: Viewer, paymentMethodId?: string) {
+      const { booking } = await asParticipant(id, viewer, 'tourist');
+      if (booking.status !== 'payment_failed') throw Errors.invalidState('Only a booking whose payment failed can be paid.');
+      if (booking.payBy && clock.now() >= booking.payBy) throw Errors.deadlinePassed('The time to pay for this booking has passed.');
+      const cardId = paymentMethodId ?? booking.paymentMethodId;
+      await payments.assertUsableCard(booking.touristId, cardId);
+      if (cardId !== booking.paymentMethodId) {
+        await prisma.booking.updateMany({ where: { id, status: 'payment_failed' }, data: { paymentMethodId: cardId } });
+      }
+      const result = await charge(booking, cardId);
+      if (!result.ok) throw Errors.paymentFailed(result.failureCode ?? 'unknown');
+      await markPaid(booking, 'payment_failed', result.payment.id);
+      return view(await load(id), 'tourist');
     },
 
     async get(id: string, viewer: Viewer) {
