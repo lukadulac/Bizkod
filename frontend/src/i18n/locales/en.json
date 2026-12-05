@@ -183,7 +183,8 @@
     "FILE_TOO_LARGE": "The image is too large (max 5 MB).",
     "NOT_FOUND": "Not found, or no longer available.",
     "FORBIDDEN": "You can’t do that.",
-    "UNAUTHORIZED": "Please log in again."
+    "UNAUTHORIZED": "Please log in again.",
+    "ASSISTANT_UNAVAILABLE": "The assistant isn't available right now. Please try again in a moment."
   },
   "tabs": {
     "home": "Home",
@@ -721,5 +722,24 @@
       "user": "User: {{name}}",
       "review": "Review ★{{rating}}: {{comment}}"
     }
+  },
+  "assistant": {
+    "open": "Ask the trip assistant",
+    "title": "Trip assistant",
+    "subtitle": "Ask me what to do and I'll find hosts",
+    "subtitleCity": "Ideas for {{city}}, from local hosts",
+    "emptyTitle": "What are you in the mood for?",
+    "emptyBody": "Tell me your plans, budget or who you travel with, and I'll suggest experiences you can book.",
+    "suggestions": {
+      "food": "Where can I eat like a local?",
+      "tonight": "Something fun to do tonight",
+      "solo": "I'm travelling solo, what do you recommend?",
+      "budget": "Best experiences under 30 EUR"
+    },
+    "placeholder": "Ask anything about your trip…",
+    "send": "Send",
+    "thinking": "Looking for ideas…",
+    "retry": "Try again",
+    "newChat": "Start a new chat"
   }
 }

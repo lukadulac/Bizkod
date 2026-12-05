@@ -44,6 +44,14 @@ const EnvSchema = z.object({
   PAYMENT_PROVIDER: z.enum(['demo']).default('demo'),
   // Background job interval; 0 turns the timer off (tests).
   JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
+  // AI assistant (spec 0004, ADR 0007). Without a key the assistant answers 503; the rest works.
+  ANTHROPIC_API_KEY: z.string().trim().optional(),
+  ASSISTANT_MODEL: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]+\/[A-Za-z0-9.\-]+$/, 'use the provider/model format, e.g. anthropic/claude-haiku-5-5')
+    .default('anthropic/claude-haiku-5-5'),
+  ASSISTANT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
 });
 
 function parseTrustProxy(value: string): false | number | string {
@@ -80,6 +88,11 @@ export interface Config {
   storageLocalDir: string;
   paymentProvider: 'demo';
   jobsIntervalSeconds: number;
+  /** Empty when not set: the assistant is then unavailable. */
+  anthropicApiKey: string | null;
+  assistantModel: `${string}/${string}`;
+  /** Assistant messages per IP per AUTH_RATE_LIMIT_WINDOW_MINUTES. */
+  assistantRateLimitMax: number;
 }
 
 /** Reads and validates env variables. Throws (without secret values) if something is missing. */
@@ -118,5 +131,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     storageLocalDir: e.STORAGE_LOCAL_DIR,
     paymentProvider: e.PAYMENT_PROVIDER,
     jobsIntervalSeconds: e.JOBS_INTERVAL_SECONDS,
+    anthropicApiKey: e.ANTHROPIC_API_KEY || null,
+    assistantModel: e.ASSISTANT_MODEL as Config['assistantModel'],
+    assistantRateLimitMax: e.ASSISTANT_RATE_LIMIT_MAX,
   };
 }
