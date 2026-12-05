@@ -3,54 +3,37 @@
 @tailwind utilities;
 
 /*
- * Design tokens (React Native Reusables / shadcn convention): HSL values without hsl(),
- * used by tailwind.config.js as hsl(var(--token)).
- * PLACEHOLDER neutral palette: replace with the colors from the Claude Design file.
+ * Design tokens from the Claude Design file "Mobilna aplikacija" (light only; the design has no
+ * dark mode). HSL values without hsl(), used by tailwind.config.js as hsl(var(--token)), following
+ * the React Native Reusables / shadcn convention.
  * Keep src/lib/theme.ts in sync (navigation and native-only code read colors from there).
  */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --background: 48 41.7% 95.3%; /* #F8F6EE cream page */
+    --foreground: 125 11.5% 20.4%; /* #2E3A2F forest ink */
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 125 11.5% 20.4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 63%;
-    --radius: 0.625rem;
-  }
-
-  .dark:root {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 70.9% 59.4%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 300 0% 45%;
+    --popover-foreground: 125 11.5% 20.4%;
+    --primary: 125 11.5% 20.4%; /* #2E3A2F */
+    --primary-foreground: 48 41.7% 95.3%; /* #F8F6EE */
+    --secondary: 80 23.1% 89.8%; /* #E7EBDF soft green: icon tiles */
+    --secondary-foreground: 125 11.5% 20.4%;
+    --muted: 37 39.6% 89.6%; /* #EFE7DA dividers, date pills */
+    --muted-foreground: 107 8.4% 32.5%; /* #4F5A4C secondary text */
+    --accent: 35 33.9% 77.5%; /* #D9C9B2 sand: CTA arrow, avatars */
+    --accent-foreground: 125 11.5% 20.4%;
+    --destructive: 14 60.5% 33.7%; /* #8A3B22 */
+    --destructive-foreground: 48 41.7% 95.3%;
+    --border: 38 34.3% 86.3%; /* #E8DFD0 card borders */
+    --input: 37 27.1% 81.2%; /* #DCD2C2 field borders */
+    --control: 37 25.5% 71.6%; /* #C9BBA4 checkbox border */
+    --ring: 93 16.5% 42.7%; /* #6B7F5B focus */
+    --sage: 93 16.5% 42.7%; /* #6B7F5B field icons, header glow */
+    --positive: 85 39.2% 80%; /* #CFE0B8 approved, online */
+    --placeholder: 100 6% 48.8%; /* #7A8475 */
+    --ink: 150 16.7% 14.1%; /* #1E2A24 shadows, photo scrims */
+    --radius: 15px;
   }
 }

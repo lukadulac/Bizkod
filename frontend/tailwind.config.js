@@ -22,16 +22,37 @@ module.exports = {
         accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
         popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
+        control: 'hsl(var(--control))',
+        sage: 'hsl(var(--sage))',
+        positive: 'hsl(var(--positive))',
+        placeholder: 'hsl(var(--placeholder))',
+        ink: 'hsl(var(--ink))',
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        // Named radii from the design.
+        tile: '12px', // icon tiles, chips
+        icon: '14px', // 44 px icon buttons
+        field: '15px', // inputs, outline buttons
+        button: '18px', // primary CTA, list cards
+        card: '20px', // cards, grouped lists, photos
+        sheet: '24px', // tab bar, sheets
       },
       borderWidth: {
         hairline: hairlineWidth(),
       },
-      // Fonts from the design go here (and are loaded with expo-font), e.g. sans: ['Inter'].
+      // Loaded in src/app/_layout.tsx. Each weight is its own family on native, so use these
+      // (font-sans-semibold) instead of font-semibold with a custom font.
+      fontFamily: {
+        sans: ['Inter_400Regular'],
+        'sans-medium': ['Inter_500Medium'],
+        'sans-semibold': ['Inter_600SemiBold'],
+        display: ['SpaceGrotesk_600SemiBold'],
+        'display-medium': ['SpaceGrotesk_500Medium'],
+        'display-bold': ['SpaceGrotesk_700Bold'],
+      },
       keyframes: {
         'accordion-down': {
           from: { height: '0' },

@@ -1,79 +1,40 @@
-import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
+import { DefaultTheme, type Theme } from 'expo-router';
 
 /**
- * The same tokens as the CSS variables in src/global.css, as color strings, for code that can't
- * use className (navigation theme, icons, native props). Keep both files in sync.
- * PLACEHOLDER neutral palette: replace with the colors from the Claude Design file.
+ * The same tokens as the CSS variables in src/global.css, as hex strings, for code that can't use
+ * className (navigation theme, icon colors, native props). Keep both files in sync.
+ * Source: the Claude Design file "Mobilna aplikacija". The design is light only.
  */
 export const THEME = {
-  light: {
-    background: 'hsl(0 0% 100%)',
-    foreground: 'hsl(0 0% 3.9%)',
-    card: 'hsl(0 0% 100%)',
-    cardForeground: 'hsl(0 0% 3.9%)',
-    popover: 'hsl(0 0% 100%)',
-    popoverForeground: 'hsl(0 0% 3.9%)',
-    primary: 'hsl(0 0% 9%)',
-    primaryForeground: 'hsl(0 0% 98%)',
-    secondary: 'hsl(0 0% 96.1%)',
-    secondaryForeground: 'hsl(0 0% 9%)',
-    muted: 'hsl(0 0% 96.1%)',
-    mutedForeground: 'hsl(0 0% 45.1%)',
-    accent: 'hsl(0 0% 96.1%)',
-    accentForeground: 'hsl(0 0% 9%)',
-    destructive: 'hsl(0 84.2% 60.2%)',
-    destructiveForeground: 'hsl(0 0% 98%)',
-    border: 'hsl(0 0% 89.8%)',
-    input: 'hsl(0 0% 89.8%)',
-    ring: 'hsl(0 0% 63%)',
-    radius: '0.625rem',
-  },
-  dark: {
-    background: 'hsl(0 0% 3.9%)',
-    foreground: 'hsl(0 0% 98%)',
-    card: 'hsl(0 0% 3.9%)',
-    cardForeground: 'hsl(0 0% 98%)',
-    popover: 'hsl(0 0% 3.9%)',
-    popoverForeground: 'hsl(0 0% 98%)',
-    primary: 'hsl(0 0% 98%)',
-    primaryForeground: 'hsl(0 0% 9%)',
-    secondary: 'hsl(0 0% 14.9%)',
-    secondaryForeground: 'hsl(0 0% 98%)',
-    muted: 'hsl(0 0% 14.9%)',
-    mutedForeground: 'hsl(0 0% 63.9%)',
-    accent: 'hsl(0 0% 14.9%)',
-    accentForeground: 'hsl(0 0% 98%)',
-    destructive: 'hsl(0 70.9% 59.4%)',
-    destructiveForeground: 'hsl(0 0% 98%)',
-    border: 'hsl(0 0% 14.9%)',
-    input: 'hsl(0 0% 14.9%)',
-    ring: 'hsl(300 0% 45%)',
-    radius: '0.625rem',
-  },
-};
+  background: '#F8F6EE',
+  foreground: '#2E3A2F',
+  card: '#FFFFFF',
+  primary: '#2E3A2F',
+  primaryForeground: '#F8F6EE',
+  secondary: '#E7EBDF',
+  muted: '#EFE7DA',
+  mutedForeground: '#4F5A4C',
+  accent: '#D9C9B2',
+  destructive: '#8A3B22',
+  border: '#E8DFD0',
+  input: '#DCD2C2',
+  control: '#C9BBA4',
+  ring: '#6B7F5B',
+  sage: '#6B7F5B',
+  positive: '#CFE0B8',
+  placeholder: '#7A8475',
+  ink: '#1E2A24',
+} as const;
 
 /** Theme for Expo Router's navigation (headers, tab bars, screen background). */
-export const NAV_THEME: Record<'light' | 'dark', Theme> = {
-  light: {
-    ...DefaultTheme,
-    colors: {
-      background: THEME.light.background,
-      border: THEME.light.border,
-      card: THEME.light.card,
-      notification: THEME.light.destructive,
-      primary: THEME.light.primary,
-      text: THEME.light.foreground,
-    },
-  },
-  dark: {
-    ...DarkTheme,
-    colors: {
-      background: THEME.dark.background,
-      border: THEME.dark.border,
-      card: THEME.dark.card,
-      notification: THEME.dark.destructive,
-      primary: THEME.dark.primary,
-      text: THEME.dark.foreground,
-    },
+export const NAV_THEME: Theme = {
+  ...DefaultTheme,
+  colors: {
+    background: THEME.background,
+    border: THEME.border,
+    card: THEME.card,
+    notification: THEME.destructive,
+    primary: THEME.primary,
+    text: THEME.foreground,
   },
 };
