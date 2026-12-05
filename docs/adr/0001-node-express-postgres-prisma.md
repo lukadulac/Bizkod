@@ -12,7 +12,8 @@
   - **controller**: čita request (validiran body/params, `req.user`), poziva service, formira HTTP odgovor (status + JSON). Nema poslovne logike ni pristupa bazi.
   - **service**: poslovna logika (heširanje, tokeni, pravila). Jedini sloj koji priča sa bazom (Prisma klijent). Ne zna za Express (`req`/`res`). Poslovne greške baca kao tipizirane `AppError`-e koje centralni error handler pretvara u `{ error: { code, message } }`.
 - Baza: PostgreSQL u Dockeru (`docker compose` iz `/database`).
-- ORM: Prisma. `schema.prisma`, migracije i seed žive u `/database`; backend pokazuje na tu šemu preko Prisma config-a i koristi generisani klijent.
+- ORM: Prisma 7 (driver adapter `@prisma/adapter-pg`). `schema.prisma` i migracije žive u `/database`; Prisma CLI se pokreće iz `/backend` (`prisma.config.ts` pokazuje na `/database`), a klijent se generiše u backend (`src/generated/prisma`, nije u gitu). Seed skripta je u backendu jer koristi isto heširanje lozinki kao aplikacija.
+- Postgres kontejner je na host portu 5433 (5432 je čest konflikt sa lokalnim Postgres-om).
 
 ## Zašto
 - Isti jezik kao frontend → deljivi tipovi.

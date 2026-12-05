@@ -1,0 +1,64 @@
+import type { SignOptions } from 'jsonwebtoken';
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  APP_URL: z.url().default('http://localhost:3000'),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
+  DATABASE_URL: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  ACCESS_TOKEN_TTL: z.string().regex(/^\d+[smhd]$/, 'use e.g. 15m, 1h').default('15m'),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  // Express `trust proxy`: false (direktno), true, broj hopova (npr. 1) ili lista IP/subnet-a.
+  TRUST_PROXY: z.string().default('false'),
+});
+
+function parseTrustProxy(value: string): boolean | number | string {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
+}
+
+export interface Config {
+  nodeEnv: 'development' | 'test' | 'production';
+  port: number;
+  appUrl: string;
+  corsOrigins: string[];
+  databaseUrl: string;
+  jwtAccessSecret: string;
+  accessTokenTtl: NonNullable<SignOptions['expiresIn']>;
+  refreshTokenTtlDays: number;
+  passwordResetTtlMinutes: number;
+  authRateLimitMax: number;
+  authRateLimitWindowMs: number;
+  trustProxy: boolean | number | string;
+}
+
+/** Čita i validira env varijable. Baca grešku (bez vrednosti tajni) ako nešto nedostaje. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  const e = parsed.data;
+  return {
+    nodeEnv: e.NODE_ENV,
+    port: e.PORT,
+    appUrl: e.APP_URL,
+    corsOrigins: e.CORS_ORIGIN.split(',').map((o) => o.trim()),
+    databaseUrl: e.DATABASE_URL,
+    jwtAccessSecret: e.JWT_ACCESS_SECRET,
+    accessTokenTtl: e.ACCESS_TOKEN_TTL as Config['accessTokenTtl'],
+    refreshTokenTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
+    passwordResetTtlMinutes: e.PASSWORD_RESET_TTL_MINUTES,
+    authRateLimitMax: e.AUTH_RATE_LIMIT_MAX,
+    authRateLimitWindowMs: e.AUTH_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+    trustProxy: parseTrustProxy(e.TRUST_PROXY),
+  };
+}
