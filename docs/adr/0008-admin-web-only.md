@@ -1,4 +1,4 @@
-# 0007 — Admin console on the web, tourists and guides on the phone
+# 0008 — Admin console on the web, tourists and guides on the phone
 
 **Status:** accepted (2026-12-05)
 

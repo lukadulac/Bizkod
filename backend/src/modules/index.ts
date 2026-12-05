@@ -10,6 +10,7 @@ import { bookingsModule } from './bookings/bookings.module.js';
 import { reviewsModule } from './reviews/reviews.module.js';
 import { reportsModule } from './reports/reports.module.js';
 import { usersModule } from './users/users.module.js';
+import { assistantModule } from './assistant/assistant.module.js';
 
 /**
  * Every marketplace module, mounted under /api in this order. Fixed in the foundation ticket so
@@ -27,4 +28,5 @@ export const FEATURE_MODULES: readonly FeatureModule[] = [
   reviewsModule,
   reportsModule,
   usersModule,
+  assistantModule,
 ];

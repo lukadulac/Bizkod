@@ -183,7 +183,8 @@
     "FILE_TOO_LARGE": "The image is too large (max 5 MB).",
     "NOT_FOUND": "Not found, or no longer available.",
     "FORBIDDEN": "You can’t do that.",
-    "UNAUTHORIZED": "Please log in again."
+    "UNAUTHORIZED": "Please log in again.",
+    "ASSISTANT_UNAVAILABLE": "The assistant isn't available right now. Please try again in a moment."
   },
   "tabs": {
     "home": "Home",
@@ -782,5 +783,24 @@
       "body": "Tourists and hosts use the app on their phone. Install it on iOS or Android and log in with the same account."
     },
     "signedInAs": "Signed in as {{email}}"
+  },
+  "assistant": {
+    "open": "Ask AI",
+    "title": "Trip assistant",
+    "online": "Online",
+    "today": "Today",
+    "greeting": "Hi! I can help you plan your trip. Tell me what you feel like doing and when.",
+    "greetingCity": "Hi! I can help you plan your time in {{city}}. Tell me what you feel like doing and when.",
+    "suggestions": {
+      "liveMusic": "Something with live music",
+      "budget": "Budget-friendly ideas",
+      "firstVisit": "Best for a first visit"
+    },
+    "placeholder": "Ask about tours, places, plans…",
+    "message": "Message",
+    "send": "Send",
+    "typing": "Assistant is typing",
+    "retry": "Try again",
+    "newChat": "New chat"
   }
 }

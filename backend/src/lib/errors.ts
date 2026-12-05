@@ -23,7 +23,9 @@ export type ErrorCode =
   | 'LIMIT_REACHED'
   | 'PAYMENT_FAILED'
   | 'UNSUPPORTED_FILE_TYPE'
-  | 'FILE_TOO_LARGE';
+  | 'FILE_TOO_LARGE'
+  // AI assistant (spec 0004).
+  | 'ASSISTANT_UNAVAILABLE';
 
 /**
  * Expected (business) error. The service layer throws it, the central error handler
@@ -72,4 +74,8 @@ export const Errors = {
     new AppError(415, 'UNSUPPORTED_FILE_TYPE', 'Only JPEG, PNG, WebP and HEIC images are accepted.'),
   fileTooLarge: (maxBytes: number) =>
     new AppError(413, 'FILE_TOO_LARGE', 'The file is too large.', { maxBytes }),
+
+  /** No API key is configured, or the model provider failed (spec 0004). */
+  assistantUnavailable: () =>
+    new AppError(503, 'ASSISTANT_UNAVAILABLE', 'The assistant is not available right now. Please try again later.'),
 };
