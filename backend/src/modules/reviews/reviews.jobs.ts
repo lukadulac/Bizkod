@@ -1,7 +1,5 @@
 import type { Job } from '../../app-context.js';
+import { createReviewsService } from './reviews.service.js';
 
-// Called by the job runner (src/jobs/runner.ts) in a fixed order. Return the number of rows changed.
-// Jobs must be idempotent: use conditional updates (updateMany ... where status = ...).
-
-/** Spec 0002, "Jobs": publishes reviews whose 14-day window has closed. No-op until ticket 16. */
-export const publishDueReviews: Job = async (_ctx) => 0;
+/** Publishes reviews whose 14-day window closed without the other side writing (not for no-shows). */
+export const publishDueReviews: Job = (ctx) => createReviewsService(ctx).publishDue();

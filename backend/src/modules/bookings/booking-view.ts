@@ -92,6 +92,7 @@ export function bookingView(b: BookingRow, role: BookingRole, now: Date, config:
       paymentMethod: { id: b.paymentMethod.id, brand: b.paymentMethod.brand, last4: b.paymentMethod.last4 },
     }),
     lastPayment: payment ? { status: payment.status, failureCode: payment.failureCode, createdAt: payment.createdAt } : null,
+    ...(role !== 'admin' && { review: reviewSection(b, role, now, config) }),
     ...(!extras.list && { contact: role !== 'admin' && contactRevealed(b, now, config) ? contactFor(b, role) : null }),
   };
 }
@@ -101,4 +102,20 @@ function contactFor(b: BookingRow, role: 'tourist' | 'guide') {
   if (role === 'guide') return { phone: b.touristPhone };
   const p = b.guide.profile;
   return { phone: p?.phone ?? null, hasWhatsapp: p?.hasWhatsapp ?? false, hasViber: p?.hasViber ?? false, contactHours: p?.contactHours ?? null };
+}
+
+/** What the booking page shows about reviews: whether the caller can still write one, and theirs. */
+function reviewSection(b: BookingRow, role: 'tourist' | 'guide', now: Date, config: Pick<Config, 'reviewWindowDays'>) {
+  const myDirection = role === 'tourist' ? 'tourist_to_guide' : 'guide_to_tourist';
+  const mine = b.reviews.find((r) => r.direction === myDirection);
+  const theirs = b.reviews.find((r) => r.direction !== myDirection);
+  const deadline = addTime(b.slot.endsAt, { days: config.reviewWindowDays });
+  return {
+    canReview: b.status === 'completed' && !mine && now < deadline,
+    deadline,
+    mine: mine ? { id: mine.id, rating: mine.rating, comment: mine.comment, publishedAt: mine.publishedAt } : null,
+    // The other side's review only once published (blind until then).
+    theirs: theirs?.publishedAt ? { id: theirs.id, rating: theirs.rating, comment: theirs.comment, publishedAt: theirs.publishedAt } : null,
+    theirsWritten: Boolean(theirs),
+  };
 }
