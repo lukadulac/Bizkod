@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,9 @@ export type Column<T> = {
   flex?: number;
   render: (row: T) => ReactNode;
 };
+
+/** Below this width the table scrolls sideways instead of squeezing badges and buttons. */
+const MIN_WIDTH = 960;
 
 /** Plain table for the web admin console: a header row and one bordered row per item. */
 export function DataTable<T>({
@@ -26,32 +29,38 @@ export function DataTable<T>({
   empty?: ReactNode;
 }) {
   return (
-    <View role="table" className="overflow-hidden rounded-card border border-border bg-card">
-      <View role="row" className="flex-row gap-4 border-b border-border bg-muted px-5 py-3">
-        {columns.map((c) => (
-          <View key={c.key} role="columnheader" style={{ flex: c.flex ?? 1 }} className="min-w-0">
-            <Text variant="overline">{c.label}</Text>
-          </View>
-        ))}
-      </View>
-      {rows.length === 0 && empty ? <View className="p-5">{empty}</View> : null}
-      {rows.map((row, i) => (
-        <View
-          key={rowKey(row)}
-          role="row"
-          className={cn(
-            'flex-row items-center gap-4 px-5 py-4',
-            i < rows.length - 1 && 'border-b border-border',
-          )}
-        >
+    <ScrollView
+      horizontal
+      className="rounded-card border border-border bg-card"
+      contentContainerClassName="min-w-full"
+    >
+      <View role="table" style={{ minWidth: MIN_WIDTH }} className="flex-1">
+        <View role="row" className="flex-row gap-4 border-b border-border bg-muted px-5 py-3">
           {columns.map((c) => (
-            <View key={c.key} role="cell" style={{ flex: c.flex ?? 1 }} className="min-w-0">
-              {c.render(row)}
+            <View key={c.key} role="columnheader" style={{ flex: c.flex ?? 1 }} className="min-w-0">
+              <Text variant="overline">{c.label}</Text>
             </View>
           ))}
         </View>
-      ))}
-    </View>
+        {rows.length === 0 && empty ? <View className="p-5">{empty}</View> : null}
+        {rows.map((row, i) => (
+          <View
+            key={rowKey(row)}
+            role="row"
+            className={cn(
+              'flex-row items-center gap-4 px-5 py-4',
+              i < rows.length - 1 && 'border-b border-border',
+            )}
+          >
+            {columns.map((c) => (
+              <View key={c.key} role="cell" style={{ flex: c.flex ?? 1 }} className="min-w-0">
+                {c.render(row)}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 

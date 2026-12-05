@@ -92,6 +92,7 @@ export function AdminSidebar() {
           </View>
         </View>
         <Pressable
+          role="button"
           onPress={() => void logout()}
           className="h-10 flex-row items-center gap-3 rounded-tile px-2 hover:bg-primary-foreground/10"
         >

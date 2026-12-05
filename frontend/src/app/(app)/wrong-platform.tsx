@@ -23,12 +23,14 @@ export default function WrongPlatformScreen() {
   return (
     <View className="flex-1 bg-background">
       <HeroHeader className="pb-10">
-        <Text variant="overline" className="text-primary-foreground/70">
-          {user ? t(`roles.${user.role}`) : ''}
-        </Text>
-        <Text variant="h1" className="text-primary-foreground">
-          {t(`platform.${key}.title`)}
-        </Text>
+        <View className="w-full max-w-[520px] gap-2 self-center">
+          <Text variant="overline" className="text-primary-foreground/70">
+            {user ? t(`roles.${user.role}`) : ''}
+          </Text>
+          <Text variant="h1" className="text-primary-foreground">
+            {t(`platform.${key}.title`)}
+          </Text>
+        </View>
       </HeroHeader>
       <View className="w-full max-w-[560px] gap-5 self-center px-5 pt-8">
         <View className="h-16 w-16 items-center justify-center rounded-[20px] bg-secondary">
