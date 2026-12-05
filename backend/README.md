@@ -71,6 +71,7 @@ test/
 | `reviews` | Dev B | `publishDueReviews` |
 | `reports` | Dev B | |
 | `users` (admin deactivation) | Dev B | |
+| `assistant` (AI trip assistant, Mastra agent; spec 0004) | | |
 
 Each module exports a `FeatureModule` whose router uses full paths (`/services/:id`, `/admin/cities`), because every module is mounted at `/api`. Inside a module, keep the auth layering: routes → controller → service (the only layer that uses Prisma). A module calls another module's service with the same `AppContext`.
 
@@ -179,6 +180,7 @@ Deactivated users can't log in or refresh.
 | POST | `/admin/users/:id/deactivate` | admin | logs out, archives Services, cancels future bookings with refunds |
 | POST | `/admin/services/:id/deactivate` | admin | archived, subscription canceled |
 | POST | `/admin/jobs/run` | admin | runs the five jobs → `{ jobs: { name: rowsChanged } }` |
+| POST | `/assistant/chat` | user | `messages: [{ role: user\|assistant, content }]` (1–30, last is the user's), optional `cityId` → `{ message, services }`; `503 ASSISTANT_UNAVAILABLE` without `ANTHROPIC_API_KEY`; own rate limit `ASSISTANT_RATE_LIMIT_MAX` |
 
 Behind a reverse proxy (nginx, PaaS) set `TRUST_PROXY` (e.g. `1`), otherwise the rate limit only sees the proxy's IP. The value `true` is rejected because a client could bypass the rate limit via `X-Forwarded-For`.
 

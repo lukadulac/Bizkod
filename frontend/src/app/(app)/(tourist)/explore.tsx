@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ChevronDown, Compass, MapPin } from 'lucide-react-native';
+import { ChevronDown, Compass, MapPin, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -8,6 +8,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { locationsApi, qk, servicesApi } from '@/api/marketplace';
 import { Chip } from '@/components/chip';
 import { GlassSurface } from '@/components/glass';
+import { GlassIconButton } from '@/components/glass-icon-button';
 import { HeaderBar } from '@/components/hero-header';
 import { InitialsAvatar } from '@/components/initials-avatar';
 import { Photo } from '@/components/photo';
@@ -68,6 +69,13 @@ export default function ExploreScreen() {
               <Text className="text-[14px] text-primary-foreground/80">
                 {t('explore.greeting', { name: user?.firstName ?? '' })}
               </Text>
+            }
+            right={
+              <GlassIconButton
+                icon={Sparkles}
+                accessibilityLabel={t('assistant.open')}
+                onPress={() => router.push('/assistant')}
+              />
             }
           />
           <Text variant="h1" className="text-[28px] leading-[31px] text-primary-foreground">

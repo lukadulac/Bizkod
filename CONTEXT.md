@@ -24,6 +24,7 @@ How the terms fit together from the user's side: [docs/user-flows.md](docs/user-
 | **Review** (Recenzija) | A rating (1–5) and comment one side leaves about the other after a Meeting. Two directions; blind until both are written or 14 days pass. | `Review` / `reviews`, enum `ReviewDirection` |
 | **Report** (Prijava) | A complaint to the Admin about a user, service, review or booking. | `Report` / `reports` |
 | **Favorite** (Omiljeno) | A Service a Tourist saved. | `Favorite` / `favorites` |
+| **Assistant** (Asistent) | The AI trip assistant: a chat where a User asks what to do and gets Services from the marketplace as answers. It only reads public data and never books, pays or reveals contacts. Not a Conversation between people. | `assistant` module, spec 0004 |
 
 ## Payments
 
