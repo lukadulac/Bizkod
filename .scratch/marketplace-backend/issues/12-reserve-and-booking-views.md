@@ -6,12 +6,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/bookings` (Tourist) checks: Slot free (not removed, lead time from the clock, no live Booking), Service `active`, Guide not deactivated, `1 ≤ guestsCount ≤ maxGuests`, E.164 phone, card usable by the caller (via `assertUsableCard`, or an equivalent check until ticket 04 is merged)
-- [ ] Price copied: unit price, total, `commission_bps` from config, platform fee rounded half up; `respond_by = min(now + 24 h, slot start)`; status `pending`; no payment row
-- [ ] A second reservation on the same Slot returns 409 `SLOT_TAKEN`, including two at the same time (relying on the partial unique index)
-- [ ] `GET /api/bookings?role=tourist|guide&status=` lists the caller's Bookings, newest first
-- [ ] `GET /api/bookings/:id` works for participants only (404 for anyone else) and has no `contact` block yet
-- [ ] For the Guide, the Booking includes the Tourist's name, avatar, home country, languages, rating and published `guide_to_tourist` reviews
-- [ ] Tests cover each refusal, the price calculation (including rounding), the concurrent reservation, and 404 for a third party
+- [x] `POST /api/bookings` (Tourist) checks: Slot free (not removed, lead time from the clock, no live Booking), Service `active`, Guide not deactivated, `1 ≤ guestsCount ≤ maxGuests`, E.164 phone, card usable by the caller (via `assertUsableCard`, or an equivalent check until ticket 04 is merged)
+- [x] Price copied: unit price, total, `commission_bps` from config, platform fee rounded half up; `respond_by = min(now + 24 h, slot start)`; status `pending`; no payment row
+- [x] A second reservation on the same Slot returns 409 `SLOT_TAKEN`, including two at the same time (relying on the partial unique index)
+- [x] `GET /api/bookings?role=tourist|guide&status=` lists the caller's Bookings, newest first
+- [x] `GET /api/bookings/:id` works for participants only (404 for anyone else) and has no `contact` block yet
+- [x] For the Guide, the Booking includes the Tourist's name, avatar, home country, languages, rating and published `guide_to_tourist` reviews
+- [x] Tests cover each refusal, the price calculation (including rounding), the concurrent reservation, and 404 for a third party
