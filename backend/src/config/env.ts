@@ -13,12 +13,19 @@ const EnvSchema = z.object({
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
-  // Express `trust proxy`: false (direktno), true, broj hopova (npr. 1) ili lista IP/subnet-a.
-  TRUST_PROXY: z.string().default('false'),
+  // Express `trust proxy`: false (direktno), broj hopova (npr. 1) ili lista IP/subnet-a.
+  // `true` se odbija: tada je req.ip krajnje levi X-Forwarded-For, koji klijent bira sam,
+  // pa bi svaki zahtev mogao da dobije novi rate-limit bucket.
+  TRUST_PROXY: z
+    .string()
+    .trim()
+    .refine((v) => v.toLowerCase() !== 'true', {
+      message: 'true is unsafe (bypasses rate limiting); use a hop count (e.g. 1) or a list of proxy IPs/subnets',
+    })
+    .default('false'),
 });
 
-function parseTrustProxy(value: string): boolean | number | string {
-  if (value === 'true') return true;
+function parseTrustProxy(value: string): false | number | string {
   if (value === 'false') return false;
   if (/^\d+$/.test(value)) return Number(value);
   return value;
@@ -36,7 +43,7 @@ export interface Config {
   passwordResetTtlMinutes: number;
   authRateLimitMax: number;
   authRateLimitWindowMs: number;
-  trustProxy: boolean | number | string;
+  trustProxy: false | number | string;
 }
 
 /** Čita i validira env varijable. Baca grešku (bez vrednosti tajni) ako nešto nedostaje. */
