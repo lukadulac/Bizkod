@@ -47,6 +47,20 @@ describe('own profile', () => {
     await api().put('/api/profiles/me').set('Authorization', auth).send({ homeCountryId: '00000000-0000-0000-0000-000000000000' }).expect(400);
   });
 
+  it("lets a tourist change their phone number but not remove it; a guide may remove theirs", async () => {
+    const tourist = await createUser('tourist');
+    await api().put('/api/profiles/me').set('Authorization', tourist.auth).send({ phone: '+381601234567' }).expect(200);
+    const removed = await api().put('/api/profiles/me').set('Authorization', tourist.auth).send({ phone: null }).expect(400);
+    expect(removed.body.error.details.phone).toBeDefined();
+    const changed = await api().put('/api/profiles/me').set('Authorization', tourist.auth).send({ phone: '+381609876543' }).expect(200);
+    expect(changed.body.profile.phone).toBe('+381609876543');
+
+    const guide = await createUser('guide');
+    await api().put('/api/profiles/me').set('Authorization', guide.auth).send({ phone: '+34600111222' }).expect(200);
+    const cleared = await api().put('/api/profiles/me').set('Authorization', guide.auth).send({ phone: null }).expect(200);
+    expect(cleared.body.profile.phone).toBeNull();
+  });
+
   it('attaches an avatar and deletes the old one when it is replaced', async () => {
     const { auth } = await createUser('tourist');
     const first = await uploadAvatar(auth);

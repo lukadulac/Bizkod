@@ -29,6 +29,31 @@ describe('POST /api/services/:id/slots', () => {
     expect(res.body.slots[0].endsAt).toBe('2030-03-15T19:00:00.000Z');
   });
 
+  it('creates several start times on one day in one request, each with its weekly repeats', async () => {
+    const { user, auth } = await createUser('guide');
+    const { service } = await createService(user.id, { durationMinutes: 60 });
+    const res = await api()
+      .post(`/api/services/${service.id}/slots`)
+      .set('Authorization', auth)
+      .send({ startsAt: ['2030-03-15T13:00:00.000Z', '2030-03-15T09:00:00.000Z'], repeatWeeks: 2 })
+      .expect(201);
+    expect(res.body.slots.map((s: { startsAt: string }) => s.startsAt)).toEqual([
+      '2030-03-15T09:00:00.000Z',
+      '2030-03-15T13:00:00.000Z',
+      '2030-03-22T09:00:00.000Z',
+      '2030-03-22T13:00:00.000Z',
+    ]);
+  });
+
+  it('refuses duplicate or overlapping start times in one request', async () => {
+    const { user, auth } = await createUser('guide');
+    const { service } = await createService(user.id, { durationMinutes: 120 });
+    const send = (startsAt: string[]) => api().post(`/api/services/${service.id}/slots`).set('Authorization', auth).send({ startsAt });
+    await send(['2030-03-15T09:00:00Z', '2030-03-15T09:00:00Z']).expect(400);
+    expect((await send(['2030-03-15T09:00:00Z', '2030-03-15T10:00:00Z']).expect(409)).body.error.code).toBe('SLOT_OVERLAP');
+    expect(await prisma.serviceSlot.count({ where: { serviceId: service.id } })).toBe(0);
+  });
+
   it('refuses past starts, archived Services, other Guides and too many slots', async () => {
     const { user, auth } = await createUser('guide');
     const { service } = await createService(user.id);

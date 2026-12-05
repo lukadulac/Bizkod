@@ -79,13 +79,13 @@ erDiagram
 - `status`: `pending` (proposed by a guide, `proposed_by_id → users`), `approved`, `rejected`, or `merged` (a duplicate; `merged_into_id → cities`). `reviewed_by_id → users` and `reviewed_at` record the admin decision.
 - Seeded as approved: Barcelona, Madrid, Valencia, Seville, Málaga, Granada, Bilbao, Palma, Belgrade, Novi Sad.
 
-**`categories`**: `kind = theme` (food & drink, nightlife, culture & history, adrenaline & outdoors, nature, art & crafts, home visit, sports, photo walk, hidden gems) or `kind = audience` (solo-friendly, family-friendly, LGBTQ+ friendly, wheelchair accessible, pet-friendly). `slug` unique, `icon` for the app, `sort_order`, `is_active`.
+**`categories`**: `kind = theme` (food & drink, nightlife, culture & history, adrenaline & outdoors, nature, art & crafts, home visit, sports, photo walk, hidden gems) or `kind = audience` (solo-friendly, family-friendly, wheelchair accessible, pet-friendly). `slug` unique, `icon` (Lucide name) and `color` (`#RRGGBB`) for the app's chips and map markers, `sort_order`, `is_active`.
 
 ### Profiles and files
 
 **`profiles`**: one per user (`user_id` is both primary key and foreign key).
 - Public: `bio`, `avatar_file_id → files`, `home_country_id → countries`, `languages` (ISO 639-1 array), `rating_sum`, `rating_count`.
-- **Private** (guide contact, revealed only in a paid booking): `phone` (E.164), `has_whatsapp`, `has_viber`, `contact_hours`.
+- **Private** (contact, revealed only in a paid booking): `phone` (E.164; every Tourist has one from sign-up, a Guide needs one to publish), `has_whatsapp`, `has_viber`, `contact_hours` (Guides).
 
 **`files`**: metadata of every uploaded image; the bytes are in storage (ADR 0006).
 - `owner_id → users`, `purpose` (`avatar | service_photo | review_photo`), `storage_key` (unique), `mime_type`, `size_bytes`, `width`, `height`, `checksum_sha256`.
@@ -96,7 +96,7 @@ erDiagram
 
 **`services`**: what a guide offers in a city (the "post").
 - `guide_id → users`, `city_id → cities`.
-- `title`, `description`, `price_amount` (cents **per person**), `currency`, `duration_minutes`, `max_guests`.
+- `title`, `description`, `price_amount` (cents **per Booking**, the same for any number of guests), `currency`, `duration_minutes`, `max_guests`.
 - `meeting_point` (text) and `latitude`, `longitude`: the pin on the map.
 - `status`: `draft | active | paused | archived`, with `published_at`, `paused_at`, `archived_at`.
 - `rating_sum`, `rating_count`: published tourist reviews of this service.
@@ -110,7 +110,9 @@ erDiagram
 - `guide_id` is a copy of the service's guide, so the database can forbid **overlapping slots of one guide across all their services**.
 - `removed_at`: the guide removed the slot. Kept, not deleted, because bookings may point to it.
 
-**`favorites`**: a tourist's saved services. Primary key `(user_id, service_id)`. The only marketplace table with `ON DELETE CASCADE` (it holds no history).
+**`favorites`**: a tourist's saved services. Primary key `(user_id, service_id)`. With `favorite_categories`, the only marketplace tables with `ON DELETE CASCADE` (they hold no history).
+
+**`favorite_categories`**: categories a user likes, picked in Profile or saved by the AI assistant when the user says what they enjoy. Primary key `(user_id, category_id)`; `created_at` keeps the user's order (most important first). The map and search list them first and the assistant ranks them first.
 
 ### Subscriptions
 
@@ -126,7 +128,7 @@ erDiagram
 
 **`bookings`**: a tourist's reservation of one slot.
 - `service_id → services`, `slot_id → service_slots`, `tourist_id → users`, `guide_id → users` (copy of the service's guide), `payment_method_id → payment_methods` (card charged on acceptance).
-- Price copied at reservation: `unit_price_amount` (per person), `guests_count`, `total_amount` (= unit × guests), `commission_bps` (1000 = 10%), `platform_fee_amount`, `currency`. The guide earns `total_amount − platform_fee_amount`.
+- Price copied at reservation: `unit_price_amount` (the Service price), `guests_count`, `total_amount` (= unit; guests don't change the price), `commission_bps` (1000 = 10%), `platform_fee_amount`, `currency`. The guide earns `total_amount − platform_fee_amount`.
 - `tourist_phone` (E.164): given at reservation, shown to the guide after payment.
 - `status`: `pending | payment_failed | paid | declined | expired | canceled | completed | no_show`.
 - Deadlines: `respond_by` (guide must answer), `pay_by` (tourist must pay after a failed charge).
@@ -193,7 +195,7 @@ The application checks these too (to return clear errors), but the database is t
 | `service_slots` | A guide can't have two overlapping live slots, across all their services | `service_slots_no_overlap` (exclusion, `btree_gist`) |
 | `service_slots` | `ends_at > starts_at` | `service_slots_time_check` |
 | `bookings` | One live booking per slot (two tourists can't grab the same slot at once) | `bookings_one_live_per_slot` (partial unique) |
-| `bookings` | `total_amount = unit_price_amount × guests_count`; fee between 0 and total; commission 0–100% | `bookings_total_check`, `bookings_fee_check`, `bookings_commission_check` |
+| `bookings` | `total_amount = unit_price_amount` (migration `flat_booking_price`); fee between 0 and total; commission 0–100% | `bookings_total_check`, `bookings_fee_check`, `bookings_commission_check` |
 | `bookings` | Paid, completed and no-show bookings have `paid_at`; `payment_failed` has `pay_by`; canceled has `canceled_at` and `canceled_by` | `bookings_paid_at_check`, `bookings_pay_by_check`, `bookings_canceled_check` |
 | `bookings` | Tourist ≠ guide; tourist phone in E.164 | `bookings_tourist_not_guide_check`, `bookings_tourist_phone_e164_check` |
 | `payments` | Target matches purpose; subscription payments have a period | `payments_target_check` |
@@ -204,6 +206,7 @@ The application checks these too (to return clear errors), but the database is t
 | `cities` | Approved implies a time zone; merged implies a target (not itself); valid coordinates | `cities_*_check` |
 | `reviews` | Rating 1–5; author ≠ subject | `reviews_rating_check`, `reviews_author_not_subject_check` |
 | `reports` | Exactly one target | `reports_one_target_check` |
+| `categories` | `color` is `#RRGGBB` uppercase hex (or null) | `categories_color_check` |
 | `files` | `ready` exactly when `attached_at` is set; size and dimensions > 0 | `files_ready_attached_check`, `files_size_check` |
 | `profiles`, `services` | `rating_sum` between `rating_count` and `5 × rating_count` | `*_rating_check` |
 | all money columns | Positive amounts; 3-letter uppercase currency | `*_amount_check`, `*_price_check`, `*_currency_check` |
@@ -222,6 +225,7 @@ npm run db:studio                         # browse the data
 
 Seed data (idempotent, safe to re-run):
 - **Always:** admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, 249 countries, 10 approved cities, 15 categories, the monthly plan.
-- **Outside production:** `turista@demo.local` and `domacin@demo.local` (password `Demo12345!`) with profiles and saved demo cards, and an active service "Tapas night with a local in Gràcia" (Barcelona, €35 per person) with a paid subscription and one slot a day for the next 7 days.
+- **Outside production:** `turista@demo.local` and `domacin@demo.local` (password `Demo12345!`) with profiles and saved demo cards, and an active service "Tapas night with a local in Gràcia" (Barcelona, €35 per booking) with a paid subscription and one slot a day for the next 7 days.
+- **Demo photos (outside production):** every demo user gets a profile photo and every demo service two or three photos, as `ready` `files` under `avatar/demo/` and `service_photo/demo/`. The originals and their licenses are in `backend/seed-images/`. A user or Host who changes their photos keeps them on the next run.
 
 To add a hand-written constraint: `npx prisma migrate dev --create-only --name <name>`, append the SQL at the end of the new `migration.sql`, apply it with `npm run db:migrate`, and add a row to the table above.

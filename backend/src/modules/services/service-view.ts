@@ -14,7 +14,7 @@ export type ServiceWithCard = Service & {
 };
 
 export function categoryView(c: Category) {
-  return { id: c.id, slug: c.slug, name: c.name, kind: c.kind, icon: c.icon };
+  return { id: c.id, slug: c.slug, name: c.name, kind: c.kind, icon: c.icon, color: c.color };
 }
 
 /** A Service in lists (search, profile, favorites). */

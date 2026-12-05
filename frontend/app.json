@@ -42,6 +42,12 @@
           "photosPermission": "Allow TripFolk to use your photos for your profile, experiences and reviews.",
           "cameraPermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow TripFolk to use your location to show experiences near you."
+        }
       ]
     ],
     "experiments": {

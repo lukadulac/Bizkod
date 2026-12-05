@@ -275,6 +275,8 @@ export interface Category {
   name: string;
   kind: CategoryKind;
   icon: string | null;
+  /** "#RRGGBB" for chips and map markers; null falls back to the sage brand colour. */
+  color: string | null;
 }
 
 // GET /api/categories (public; active only, by sortOrder then name)
@@ -329,6 +331,8 @@ export interface OwnProfile {
   hasViber: boolean;
   contactHours: string | null;
   rating: Rating;
+  /** Categories the user likes, most important first; the app lists them first. */
+  favoriteCategories: Category[];
   /** Guides only: phone plus WhatsApp or Viber are set (needed to publish). */
   contactComplete?: boolean;
   /** Guides only: what is still missing. */
@@ -350,6 +354,8 @@ export interface UpdateProfileInput {
   hasViber?: boolean;
   /** Max 200 chars. */
   contactHours?: string | null;
+  /** Replaces the favorite categories, most important first (max 10). [] clears them. */
+  favoriteCategoryIds?: string[];
 }
 
 /** Public profile: never phone, messenger flags or contact hours. */
@@ -392,7 +398,7 @@ export interface GetPublicProfileResponse {
 export interface ServiceCard {
   id: string;
   title: string;
-  /** Cents per person. */
+  /** Cents per Booking, the same for any number of guests. */
   priceAmount: number;
   currency: string;
   durationMinutes: number;
@@ -469,7 +475,7 @@ export interface CreateServiceInput {
   title: string;
   /** 20-5000 chars. */
   description: string;
-  /** Cents per person, 100-100000 (EUR 1 - 1000). */
+  /** Cents per Booking (any number of guests), 100-100000 (EUR 1 - 1000). */
   priceAmount: number;
   /** 15-1440. */
   durationMinutes: number;
@@ -545,9 +551,9 @@ export interface ListSlotsQuery {
 }
 
 export interface AddSlotsInput {
-  /** ISO date-time in the future. endsAt = startsAt + durationMinutes. */
-  startsAt: DateString;
-  /** 1-12 weekly occurrences at the same local time, the first included. Default 1. */
+  /** ISO date-time(s) in the future: one, or 1-24 distinct starts. endsAt = startsAt + durationMinutes. */
+  startsAt: DateString | DateString[];
+  /** 1-12 weekly occurrences of each start at the same local time, the first included. Default 1. */
   repeatWeeks?: number;
 }
 
@@ -790,9 +796,9 @@ export interface Booking {
   status: BookingStatus;
   myRole: BookingRole;
   guestsCount: number;
-  /** Cents per person, copied at reservation time. */
+  /** The Service price in cents, copied at reservation time. */
   unitPriceAmount: number;
-  /** Cents: unitPriceAmount x guestsCount. */
+  /** Cents: equals unitPriceAmount (guests don't change the price). */
   totalAmount: number;
   currency: string;
   /** Guide/Admin only: commission in basis points (e.g. 1500 = 15%). */
@@ -852,8 +858,8 @@ export interface ReserveBookingInput {
   slotId: string;
   /** 1-50, at most the Service's maxGuests. */
   guestsCount: number;
-  /** E.164; revealed to the Guide once paid. */
-  touristPhone: string;
+  /** E.164; revealed to the Guide once paid. Optional: defaults to the phone on the Tourist's profile. */
+  touristPhone?: string;
   /** Must be the Tourist's own usable card; nothing is charged until the Guide accepts. */
   paymentMethodId: string;
 }

@@ -35,7 +35,7 @@ export async function seedReferenceData(prisma: PrismaClient, { log = true }: { 
   }
 
   for (const [index, category] of CATEGORIES.entries()) {
-    const data = { name: category.name, kind: category.kind, icon: category.icon, sortOrder: index };
+    const data = { name: category.name, kind: category.kind, icon: category.icon, color: category.color, sortOrder: index };
     await prisma.category.upsert({ where: { slug: category.slug }, create: { slug: category.slug, ...data }, update: data });
   }
 

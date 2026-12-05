@@ -73,7 +73,7 @@ export default function ForgotPasswordScreen() {
     >
       {sent ? (
         <>
-          <View className="items-center gap-3 rounded-[22px] border border-border bg-card px-[18px] py-6">
+          <View className="items-center gap-3 rounded-[22px] bg-glass px-[18px] py-6 shadow-md shadow-ink/10">
             <View className="h-[60px] w-[60px] items-center justify-center rounded-[19px] bg-secondary">
               <Icon as={Inbox} size={26} />
             </View>

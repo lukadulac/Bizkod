@@ -1,32 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, ChevronLeft, Info, Phone } from 'lucide-react-native';
+import { CalendarX, ChevronLeft, Info, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
 import { bookingsApi, cardsApi, profilesApi, qk, servicesApi } from '@/api/marketplace';
 import { CardPicker, defaultCardId } from '@/components/card-picker';
 import { FormMessage } from '@/components/form-message';
+import { FreeSlotPicker } from '@/components/free-slot-picker';
 import { HeaderBar } from '@/components/hero-header';
 import { GlassIconButton } from '@/components/glass-icon-button';
 import { Photo } from '@/components/photo';
 import { Screen } from '@/components/screen';
-import { ErrorState, LoadingState } from '@/components/states';
+import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { Stepper } from '@/components/stepper';
 import { SubmitButton } from '@/components/submit-button';
-import { TextField } from '@/components/text-field';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
 import { useErrorMessage } from '@/hooks/use-error-message';
-import { formatMoney, formatSlot } from '@/lib/format';
-import { isE164 } from '@/lib/validation';
+import { formatMoney } from '@/lib/format';
 
 export default function ReserveScreen() {
   const { t } = useTranslation();
-  const { id, slotId } = useLocalSearchParams<{ id: string; slotId: string }>();
+  // slotId (optional): a time already picked on the service page; the date can still change here.
+  const { id, slotId: pickedSlotId } = useLocalSearchParams<{ id: string; slotId?: string }>();
   const client = useQueryClient();
   const errorMessage = useErrorMessage();
 
@@ -39,13 +39,13 @@ export default function ReserveScreen() {
   const profile = useQuery({ queryKey: qk.profileMe, queryFn: profilesApi.me });
 
   const [guests, setGuests] = useState(1);
-  // null = untouched: fall back to the profile phone and the default card.
-  const [phoneInput, setPhone] = useState<string | null>(null);
+  const [slotChoice, setSlotId] = useState<string | null>(null);
+  // null = untouched: fall back to the default card.
   const [cardChoice, setCardId] = useState<string | null>(null);
-  const [phoneError, setPhoneError] = useState<string>();
   const [formError, setFormError] = useState<string | null>(null);
 
-  const phone = phoneInput ?? profile.data?.phone ?? '';
+  // The booking uses the phone on the Tourist's profile; there is no field to type it here.
+  const phone = profile.data?.phone ?? null;
   const cardId = cardChoice ?? defaultCardId(cards.data);
 
   const reserve = useMutation({
@@ -55,26 +55,26 @@ export default function ReserveScreen() {
       await client.invalidateQueries({ queryKey: qk.slots(id, 'free') });
       router.replace({ pathname: '/bookings/[id]', params: { id: booking.id, justReserved: '1' } });
     },
-    onError: (err) => {
-      const e = toApiError(err);
-      setPhoneError(e.fields.touristPhone);
-      setFormError(errorMessage(e));
-    },
+    onError: (err) => setFormError(errorMessage(toApiError(err))),
   });
 
   if (service.isLoading || slots.isLoading) return <LoadingState />;
   if (!service.data)
     return <ErrorState error={service.error} onRetry={() => void service.refetch()} />;
   const s = service.data;
-  const slot = slots.data?.find((x) => x.id === slotId);
-  const total = s.priceAmount * guests;
+  const freeSlots = slots.data ?? [];
+  const slot =
+    freeSlots.find((x) => x.id === (slotChoice ?? pickedSlotId)) ??
+    (slotChoice ? undefined : freeSlots[0]);
+  // One price for the booking: the number of guests doesn't change it.
+  const total = s.priceAmount;
 
   function submit() {
-    const normalized = phone.replace(/[\s()-]/g, '');
-    const phoneErr = isE164(normalized) ? undefined : t('form.invalidPhone');
-    setPhoneError(phoneErr);
     setFormError(null);
-    if (phoneErr) return;
+    if (!phone) {
+      setFormError(t('reserve.needPhone'));
+      return;
+    }
     if (!cardId) {
       setFormError(t('reserve.needCard'));
       return;
@@ -86,7 +86,6 @@ export default function ReserveScreen() {
     reserve.mutate({
       slotId: slot.id,
       guestsCount: guests,
-      touristPhone: normalized,
       paymentMethodId: cardId,
     });
   }
@@ -113,19 +112,14 @@ export default function ReserveScreen() {
       footer={
         <View className="gap-2">
           <View className="flex-row items-baseline justify-between">
-            <Text variant="muted">
-              {t('reserve.totalFor', {
-                count: guests,
-                price: formatMoney(s.priceAmount, s.currency),
-              })}
-            </Text>
+            <Text variant="muted">{t('reserve.flatPrice')}</Text>
             <Text className="font-display text-[22px]">{formatMoney(total, s.currency)}</Text>
           </View>
           <SubmitButton label={t('reserve.submit')} onPress={submit} loading={reserve.isPending} />
         </View>
       }
     >
-      <View className="flex-row items-center gap-[14px] rounded-card border border-border bg-card p-2.5">
+      <View className="flex-row items-center gap-[14px] rounded-card bg-glass p-2.5 shadow-md shadow-ink/10">
         <Photo
           url={s.coverPhoto?.thumbnailUrl}
           fallbackId={s.id}
@@ -141,15 +135,25 @@ export default function ReserveScreen() {
         </View>
       </View>
 
-      <View className="gap-2">
-        <Label>{t('reserve.when')}</Label>
-        <View className="flex-row items-center gap-3 rounded-button border border-border bg-card p-[14px]">
-          <Icon as={CalendarDays} size={18} className="text-sage" />
-          <Text className="flex-1 font-sans-semibold text-[15px]">
-            {slot ? formatSlot(slot.startsAt, slot.endsAt, s.city.timezone) : t('reserve.slotGone')}
-          </Text>
+      {freeSlots.length ? (
+        <View className="gap-1.5">
+          <FreeSlotPicker
+            slots={freeSlots}
+            timeZone={s.city.timezone}
+            value={slot?.id ?? null}
+            onChange={setSlotId}
+          />
+          {s.city.timezone ? (
+            <Text variant="caption">{t('services.localTime', { city: s.city.name })}</Text>
+          ) : null}
         </View>
-      </View>
+      ) : (
+        <EmptyState
+          icon={CalendarX}
+          title={t('services.noSlots')}
+          body={t('services.noSlotsBody')}
+        />
+      )}
 
       <View className="flex-row items-center justify-between">
         <View className="gap-0.5">
@@ -165,17 +169,22 @@ export default function ReserveScreen() {
         />
       </View>
 
-      <TextField
-        label={t('reserve.phone')}
-        icon={Phone}
-        value={phone}
-        onChangeText={setPhone}
-        error={phoneError}
-        hint={t('reserve.phoneHint')}
-        keyboardType="phone-pad"
-        placeholder="+34 600 123 456"
-        autoComplete="tel"
-      />
+      {/* The phone saved on the profile, shown so the Tourist knows what the Host will get. */}
+      <View className="gap-2">
+        <Label>{t('reserve.phone')}</Label>
+        <Pressable
+          role="link"
+          onPress={() => router.push('/profile/edit')}
+          className="flex-row items-center gap-3 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10 active:opacity-90"
+        >
+          <Icon as={Phone} size={18} className="text-sage" />
+          <Text className="flex-1 font-sans-semibold text-[15px]">
+            {phone ?? t('reserve.noPhone')}
+          </Text>
+          <Text className="font-sans-semibold text-[13px] text-sage">{t('common.change')}</Text>
+        </Pressable>
+        <Text variant="caption">{t('reserve.phoneHint')}</Text>
+      </View>
 
       {cards.isLoading ? (
         <LoadingState />

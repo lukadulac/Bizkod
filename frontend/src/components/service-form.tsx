@@ -1,29 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Clock, Euro, MapPin, Plus, Type } from 'lucide-react-native';
+import { Clock, Euro, MapPin, Plus, Timer, Type } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
 import { locationsApi, qk } from '@/api/marketplace';
 import type { CreateServiceInput, ImageRef, ServiceDetail } from '@/api/marketplace-types';
+import { CategoryCombo } from '@/components/category-combo';
 import { Chip } from '@/components/chip';
 import { FormMessage } from '@/components/form-message';
 import { LocationPicker, type LatLng } from '@/components/location-picker';
 import { PhotoStrip } from '@/components/photo-strip';
+import { groupByCountry, OptionRow, PlaceCombo } from '@/components/place-combo';
 import { Stepper } from '@/components/stepper';
 import { SubmitButton } from '@/components/submit-button';
 import { TextField } from '@/components/text-field';
-import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
 import { useErrorMessage } from '@/hooks/use-error-message';
 import { useImageUpload } from '@/hooks/use-image-upload';
-import { parseMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { formatDuration, parseMoney } from '@/lib/format';
 
 const DURATIONS = [60, 90, 120, 180, 240, 360];
 const MAX_PHOTOS = 10;
@@ -60,6 +60,12 @@ export function ServiceForm({
   const [description, setDescription] = useState(initial?.description ?? '');
   const [price, setPrice] = useState(initial ? String(initial.priceAmount / 100) : '');
   const [duration, setDuration] = useState(initial?.durationMinutes ?? 120);
+  // Custom duration: typed minutes, shown when the length isn't one of the chips.
+  const [customDuration, setCustomDuration] = useState(
+    initial && !DURATIONS.includes(initial.durationMinutes)
+      ? String(initial.durationMinutes)
+      : null,
+  );
   const [maxGuests, setMaxGuests] = useState(initial?.maxGuests ?? 4);
   const [cityId, setCityId] = useState<string | null>(initial?.cityId ?? null);
   const [categoryIds, setCategoryIds] = useState<string[]>(
@@ -78,7 +84,6 @@ export function ServiceForm({
     cities.data?.find((c) => c.id === cityId) ??
     (initial?.city.id === cityId ? initial?.city : undefined);
   const themes = (categories.data ?? []).filter((c) => c.kind === 'theme');
-  const audiences = (categories.data ?? []).filter((c) => c.kind === 'audience');
 
   // A new Service's pin starts at the city center.
   const point =
@@ -91,6 +96,8 @@ export function ServiceForm({
 
   async function submit() {
     const cents = parseMoney(price);
+    const minutes = customDuration === null ? duration : Number(customDuration);
+    const durationOk = Number.isInteger(minutes) && minutes >= 15 && minutes <= 1440;
     const hasTheme = categoryIds.some((id) => themes.some((c) => c.id === id));
     const next: FieldErrors = {
       title:
@@ -107,6 +114,7 @@ export function ServiceForm({
         meetingPoint.trim().length >= 3 ? undefined : t('serviceForm.errors.meetingPoint'),
       cityId: cityId ? undefined : t('serviceForm.errors.city'),
       categoryIds: hasTheme ? undefined : t('serviceForm.errors.categories'),
+      duration: durationOk ? undefined : t('serviceForm.errors.duration'),
     };
     setErrors(next);
     setFormError(null);
@@ -119,7 +127,7 @@ export function ServiceForm({
         title: title.trim(),
         description: description.trim(),
         priceAmount: cents,
-        durationMinutes: duration,
+        durationMinutes: minutes,
         maxGuests,
         meetingPoint: meetingPoint.trim(),
         latitude: point.latitude,
@@ -210,6 +218,9 @@ export function ServiceForm({
           />
         </View>
       </View>
+      <Text variant="caption" className="-mt-3">
+        {t('serviceForm.priceNote')}
+      </Text>
 
       <View className="gap-2">
         <Label>{t('serviceForm.duration')}</Label>
@@ -217,43 +228,50 @@ export function ServiceForm({
           {DURATIONS.map((m) => (
             <Chip
               key={m}
-              label={m < 60 ? `${m} min` : `${m / 60} h`}
-              selected={duration === m}
-              onPress={() => setDuration(m)}
+              label={formatDuration(m)}
+              selected={customDuration === null && duration === m}
+              onPress={() => {
+                setDuration(m);
+                setCustomDuration(null);
+              }}
               className="h-9 px-3"
             />
           ))}
+          <Chip
+            label={t('serviceForm.customDuration')}
+            selected={customDuration !== null}
+            onPress={() => setCustomDuration((v) => v ?? String(duration))}
+            className="h-9 px-3"
+          />
         </View>
-        {!DURATIONS.includes(duration) ? (
-          <Text variant="caption">{t('serviceForm.currentDuration', { minutes: duration })}</Text>
+        {customDuration !== null ? (
+          <TextField
+            label={t('serviceForm.customMinutes')}
+            icon={Timer}
+            value={customDuration}
+            onChangeText={(v) => setCustomDuration(v.replace(/\D/g, ''))}
+            error={errors.duration}
+            keyboardType="number-pad"
+            placeholder="150"
+            maxLength={4}
+          />
+        ) : errors.duration ? (
+          <Text className="font-sans-medium text-[13px] text-destructive">{errors.duration}</Text>
         ) : null}
       </View>
 
       <View className="gap-2">
-        <Label>{t('serviceForm.categories')}</Label>
+        <CategoryCombo
+          categories={categories.data ?? []}
+          selectedIds={categoryIds}
+          onToggle={(c) => toggleCategory(c.id)}
+          label={t('serviceForm.categories')}
+          placeholder={t('serviceForm.categoriesPlaceholder')}
+          max={5}
+          grouped
+          invalid={!!errors.categoryIds}
+        />
         <Text variant="caption">{t('serviceForm.categoriesNote')}</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {themes.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.name}
-              selected={categoryIds.includes(c.id)}
-              onPress={() => toggleCategory(c.id)}
-              className="h-9 px-3"
-            />
-          ))}
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          {audiences.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.name}
-              selected={categoryIds.includes(c.id)}
-              onPress={() => toggleCategory(c.id)}
-              className="h-9 px-3"
-            />
-          ))}
-        </View>
         {errors.categoryIds ? (
           <Text className="font-sans-medium text-[13px] text-destructive">
             {errors.categoryIds}
@@ -262,52 +280,33 @@ export function ServiceForm({
       </View>
 
       <View className="gap-2">
-        <Label>{t('serviceForm.city')}</Label>
         {cityLocked ? (
-          <Text variant="muted">{t('serviceForm.cityLocked', { city: initial?.city.name })}</Text>
+          <>
+            <Label>{t('serviceForm.city')}</Label>
+            <Text variant="muted">{t('serviceForm.cityLocked', { city: initial?.city.name })}</Text>
+          </>
         ) : (
           <>
-            <View className="flex-row flex-wrap gap-2">
-              {(cities.data ?? []).map((c) => (
-                <Pressable
-                  key={c.id}
-                  role="radio"
-                  aria-checked={cityId === c.id}
-                  onPress={() => {
-                    setCityId(c.id);
-                    setPoint({ latitude: c.latitude, longitude: c.longitude });
-                  }}
-                  className={cn(
-                    'h-10 flex-row items-center gap-1.5 rounded-tile border px-3',
-                    cityId === c.id ? 'border-primary bg-primary' : 'border-border bg-card',
-                  )}
-                >
-                  <Text
-                    className={cn(
-                      'font-sans-semibold text-[14px]',
-                      cityId === c.id ? 'text-primary-foreground' : 'text-foreground',
-                    )}
-                  >
-                    {c.name}
-                  </Text>
-                  {c.status === 'pending' ? (
-                    <Badge variant="accent" className="h-5 px-1.5">
-                      <Text className="text-[10px]">{t('cityStatus.pending')}</Text>
-                    </Badge>
-                  ) : null}
-                </Pressable>
-              ))}
-              <Pressable
-                role="button"
-                onPress={() => router.push('/propose-city')}
-                className="h-10 flex-row items-center gap-1.5 rounded-tile border border-dashed border-control px-3"
-              >
-                <Icon as={Plus} size={16} />
-                <Text className="font-sans-semibold text-[14px]">
-                  {t('serviceForm.proposeCity')}
-                </Text>
-              </Pressable>
-            </View>
+            <PlaceCombo
+              countries={groupByCountry(cities.data ?? [])}
+              place={city ? { type: 'city', city } : null}
+              label={t('serviceForm.city')}
+              placeholder={t('serviceForm.cityPlaceholder')}
+              citiesOnly
+              invalid={!!errors.cityId}
+              onPick={(picked) => {
+                if (picked.type !== 'city') return;
+                setCityId(picked.city.id);
+                setPoint({ latitude: picked.city.latitude, longitude: picked.city.longitude });
+              }}
+              footer={
+                <OptionRow
+                  leading={<Icon as={Plus} size={16} className="text-primary" />}
+                  title={t('serviceForm.proposeCity')}
+                  onPress={() => router.push('/propose-city')}
+                />
+              }
+            />
             {errors.cityId ? (
               <Text className="font-sans-medium text-[13px] text-destructive">{errors.cityId}</Text>
             ) : null}

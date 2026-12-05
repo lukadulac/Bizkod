@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils';
 const DAYS_AHEAD = 28;
 const TIMES = Array.from({ length: 31 }, (_, i) => 7 * 60 + i * 30); // 07:00 … 22:00 every 30 min
 
-export interface DayTime {
+export interface DayTimes {
   /** Local calendar date, YYYY-MM-DD. */
   day: string;
-  /** Minutes after local midnight. */
-  minutes: number;
+  /** Chosen start times, in minutes after local midnight, ascending. */
+  minutes: number[];
 }
 
 function localDay(date: Date) {
@@ -24,15 +24,16 @@ function localDay(date: Date) {
 }
 
 /**
- * Picks a start for a new Slot with chips (works the same on iOS, Android and web; no native
- * date picker). Times are in the device's time zone, which for a Guide is their own city.
+ * Picks one day and any number of start times on it for new Slots, with chips (works the same on
+ * iOS, Android and web; no native date picker). Tap a time to add it, tap again to drop it.
+ * Times are in the device's time zone, which for a Guide is their own city.
  */
 export function SlotTimePicker({
   value,
   onChange,
 }: {
-  value: DayTime | null;
-  onChange: (v: DayTime) => void;
+  value: DayTimes | null;
+  onChange: (v: DayTimes) => void;
 }) {
   const { t } = useTranslation();
   const days = useMemo(() => {
@@ -68,7 +69,15 @@ export function SlotTimePicker({
               role="radio"
               aria-checked={active}
               accessibilityLabel={`${d.weekday} ${d.day} ${d.month}`}
-              onPress={() => onChange({ day: d.key, minutes: value?.minutes ?? 18 * 60 })}
+              // Changing the day keeps the chosen times (except ones already past today).
+              onPress={() =>
+                onChange({
+                  day: d.key,
+                  minutes: (value?.minutes ?? []).filter(
+                    (m) => d.key !== todayKey || m > nowMinutes,
+                  ),
+                })
+              }
               className={cn(
                 'h-[84px] w-16 items-center justify-center gap-0.5 rounded-2xl border',
                 active ? 'border-primary bg-primary' : 'border-border bg-card',
@@ -102,19 +111,27 @@ export function SlotTimePicker({
           );
         })}
       </ScrollView>
-      <Label>{t('slots.startTime')}</Label>
+      <Label>{t('slots.startTimes')}</Label>
       <View className="flex-row flex-wrap gap-2">
         {TIMES.map((minutes) => {
           const past = selectedDay === todayKey && minutes <= nowMinutes;
-          const active = value?.day === selectedDay && value.minutes === minutes;
+          const active = value?.day === selectedDay && value.minutes.includes(minutes);
           const label = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
           return (
             <Pressable
               key={minutes}
-              role="radio"
+              role="checkbox"
               aria-checked={active}
               disabled={past}
-              onPress={() => onChange({ day: selectedDay, minutes })}
+              onPress={() => {
+                const current = value?.day === selectedDay ? value.minutes : [];
+                onChange({
+                  day: selectedDay,
+                  minutes: active
+                    ? current.filter((m) => m !== minutes)
+                    : [...current, minutes].sort((a, b) => a - b),
+                });
+              }}
               className={cn(
                 'h-10 w-[72px] items-center justify-center rounded-tile border',
                 active ? 'border-primary bg-primary' : 'border-border bg-card',
@@ -137,8 +154,8 @@ export function SlotTimePicker({
   );
 }
 
-/** The chosen local day and time as an ISO instant. */
-export function dayTimeToIso({ day, minutes }: DayTime) {
+/** One chosen local day and time as an ISO instant. */
+export function dayTimeToIso(day: string, minutes: number) {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(
     y ?? 1970,

@@ -129,7 +129,13 @@ export function createBookingsService(ctx: AppContext) {
       await payments.assertUsableCard(touristId, input.paymentMethodId);
       if (await prisma.booking.count({ where: { slotId: slot.id, status: { in: SLOT_HOLDING_STATUSES } } })) throw Errors.slotTaken();
 
-      const totalAmount = service.priceAmount * input.guestsCount;
+      // The app no longer asks: the booking takes the phone saved on the Tourist's profile.
+      const touristPhone =
+        input.touristPhone ?? (await prisma.profile.findUnique({ where: { userId: touristId }, select: { phone: true } }))?.phone;
+      if (!touristPhone) throw Errors.validation({ touristPhone: ['Add a phone number to your profile first.'] });
+
+      // One price per Booking, whatever the number of guests.
+      const totalAmount = service.priceAmount;
       try {
         const booking = await prisma.booking.create({
           data: {
@@ -146,7 +152,7 @@ export function createBookingsService(ctx: AppContext) {
             commissionBps: config.commissionBps,
             platformFeeAmount: platformFee(totalAmount, config.commissionBps),
             currency: service.currency,
-            touristPhone: input.touristPhone,
+            touristPhone,
             respondBy: earliest(addTime(now, { hours: config.bookingRespondHours }), slot.startsAt),
             createdAt: now,
           },

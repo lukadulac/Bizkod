@@ -10,8 +10,8 @@ function Card({
     <TextClassContext.Provider value="text-card-foreground">
       <View
         className={cn(
-          // White card, warm border, 20 px radius, no shadow (design).
-          'flex flex-col gap-3 rounded-card border border-border bg-card p-[14px]',
+          // Glass card: near-white over the page glows, no border, soft shadow, 20 px radius.
+          'flex flex-col gap-3 rounded-card bg-glass p-[14px] shadow-md shadow-ink/10',
           className,
         )}
         {...props}

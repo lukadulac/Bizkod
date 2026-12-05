@@ -3,6 +3,7 @@ import { cssInterop } from 'nativewind';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Frost } from '@/components/frost';
 import { cn } from '@/lib/utils';
 
 cssInterop(GlassView, { className: 'style' });
@@ -46,6 +47,8 @@ type GlassSurfaceProps = {
   colorScheme?: 'auto' | 'light' | 'dark';
   /** Classes for the translucent fallback (Android, web, older iOS, Reduce Transparency). */
   fallbackClassName?: string;
+  /** Fallback is frosted (blur plus a light wash) instead of flat; for light glass over the map. */
+  frost?: boolean;
 };
 
 /**
@@ -62,6 +65,7 @@ export function GlassSurface({
   tint,
   colorScheme = 'dark',
   fallbackClassName,
+  frost = false,
 }: GlassSurfaceProps) {
   const glass = useLiquidGlass();
   if (glass) {
@@ -88,6 +92,7 @@ export function GlassSurface({
       )}
       style={style}
     >
+      {frost ? <Frost /> : null}
       {children}
     </View>
   );

@@ -10,7 +10,7 @@ export const categoriesModule: FeatureModule = {
       const categories = await ctx.prisma.category.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: { id: true, slug: true, name: true, kind: true, icon: true },
+        select: { id: true, slug: true, name: true, kind: true, icon: true, color: true },
       });
       res.json({ categories });
     });

@@ -3,32 +3,34 @@
 @tailwind utilities;
 
 /*
- * Design tokens from the Claude Design file "Mobilna aplikacija" (light only; the design has no
+ * Design tokens from the Claude Design file "Mobilna aplikacija", with the beige neutrals swapped
+ * for light greys (light only; the design has no
  * dark mode). HSL values without hsl(), used by tailwind.config.js as hsl(var(--token)), following
  * the React Native Reusables / shadcn convention.
  * Keep src/lib/theme.ts in sync (navigation and native-only code read colors from there).
  */
 @layer base {
   :root {
-    --background: 48 41.7% 95.3%; /* #F8F6EE cream page */
+    --background: 90 7.7% 94.9%; /* #F2F3F1 light grey page */
     --foreground: 125 11.5% 20.4%; /* #2E3A2F forest ink */
     --card: 0 0% 100%; /* #FFFFFF */
+    --glass: 0 0% 100%; /* white, used translucent: bg-glass, border-glass-edge, bg-glass-wash */
     --card-foreground: 125 11.5% 20.4%;
     --popover: 0 0% 100%;
     --popover-foreground: 125 11.5% 20.4%;
     --primary: 125 11.5% 20.4%; /* #2E3A2F */
-    --primary-foreground: 48 41.7% 95.3%; /* #F8F6EE */
+    --primary-foreground: 90 5.9% 96.7%; /* #F7F8F6 */
     --secondary: 80 23.1% 89.8%; /* #E7EBDF soft green: icon tiles */
     --secondary-foreground: 125 11.5% 20.4%;
-    --muted: 37 39.6% 89.6%; /* #EFE7DA dividers, date pills */
+    --muted: 90 8.7% 91%; /* #E8EAE6 dividers, date pills */
     --muted-foreground: 107 8.4% 32.5%; /* #4F5A4C secondary text */
-    --accent: 35 33.9% 77.5%; /* #D9C9B2 sand: CTA arrow, avatars */
+    --accent: 92 15.7% 83.7%; /* #D5DCCF pale sage: CTA arrow, avatars */
     --accent-foreground: 125 11.5% 20.4%;
     --destructive: 14 60.5% 33.7%; /* #8A3B22 */
-    --destructive-foreground: 48 41.7% 95.3%;
-    --border: 38 34.3% 86.3%; /* #E8DFD0 card borders */
-    --input: 37 27.1% 81.2%; /* #DCD2C2 field borders */
-    --control: 37 25.5% 71.6%; /* #C9BBA4 checkbox border */
+    --destructive-foreground: 90 5.9% 96.7%;
+    --border: 96 8.2% 88%; /* #E0E3DE card borders */
+    --input: 94 7.9% 82.5%; /* #D2D6CF field borders */
+    --control: 93 6.2% 71.6%; /* #B6BBB2 checkbox border */
     --ring: 93 16.5% 42.7%; /* #6B7F5B focus */
     --sage: 93 16.5% 42.7%; /* #6B7F5B field icons, header glow */
     --positive: 85 39.2% 80%; /* #CFE0B8 approved, online */

@@ -170,7 +170,7 @@ export default function BookingScreen() {
     >
       <FormMessage message={message?.text} tone={message?.tone} />
 
-      <View className="gap-3 rounded-card border border-border bg-card p-[14px]">
+      <View className="gap-3 rounded-card bg-glass p-[14px] shadow-md shadow-ink/10">
         <View className="flex-row items-center gap-3">
           <Photo
             url={b.service.coverPhoto?.thumbnailUrl}
@@ -264,7 +264,7 @@ export default function BookingScreen() {
           <GuideBlock guide={b.guide} />
         ) : (
           <View className="gap-3">
-            <View className="flex-row items-center gap-[14px] rounded-card border border-border bg-card p-[14px]">
+            <View className="flex-row items-center gap-[14px] rounded-card bg-glass p-[14px] shadow-md shadow-ink/10">
               {b.tourist.avatar ? (
                 <Photo
                   url={b.tourist.avatar.thumbnailUrl}
@@ -314,7 +314,7 @@ export default function BookingScreen() {
             </Text>
           ) : null}
           {b.review.mine ? (
-            <View className="gap-1 rounded-button border border-border bg-card p-[14px]">
+            <View className="gap-1 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10">
               <Text variant="label">{t('booking.yourReview')}</Text>
               <Rating rating={{ average: b.review.mine.rating, count: 0 }} />
               {b.review.mine.comment ? (
@@ -326,7 +326,7 @@ export default function BookingScreen() {
             </View>
           ) : null}
           {b.review.theirs ? (
-            <View className="gap-1 rounded-button border border-border bg-card p-[14px]">
+            <View className="gap-1 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10">
               <Text variant="label">
                 {t('booking.theirReview', { name: counterpart.firstName })}
               </Text>

@@ -31,16 +31,18 @@ const slotView = (s: { id: string; startsAt: Date; endsAt: Date }) => ({ id: s.i
 
 export function createSlotsService({ prisma, clock, config }: AppContext) {
   return {
-    /** Creates the Slot and its weekly repeats (same local time in the city), all or nothing. */
+    /** Creates the Slots and their weekly repeats (same local time in the city), all or nothing. */
     async add(guideId: string, serviceId: string, input: AddSlotsInput) {
       const service = await prisma.service.findUnique({ where: { id: serviceId }, include: { city: true } });
       if (!service || service.guideId !== guideId) throw Errors.notFound();
       if (service.status === 'archived') throw Errors.invalidState('Reactivate the Service before adding slots.');
       const now = clock.now();
-      if (input.startsAt <= now) throw Errors.validation({ startsAt: ['Must be in the future.'] });
+      if (input.startsAt.some((start) => start <= now)) throw Errors.validation({ startsAt: ['Must be in the future.'] });
 
       const timeZone = service.city.timezone ?? 'UTC';
-      const starts = Array.from({ length: input.repeatWeeks }, (_, week) => addLocalDays(input.startsAt, week * 7, timeZone));
+      const starts = input.startsAt.flatMap((first) =>
+        Array.from({ length: input.repeatWeeks }, (_, week) => addLocalDays(first, week * 7, timeZone)),
+      );
       const future = await prisma.serviceSlot.count({ where: { serviceId, removedAt: null, startsAt: { gt: now } } });
       if (future + starts.length > MAX_FUTURE_SLOTS) throw Errors.limitReached(`A Service can have at most ${MAX_FUTURE_SLOTS} future slots.`);
 

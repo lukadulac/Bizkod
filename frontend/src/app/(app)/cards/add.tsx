@@ -125,7 +125,7 @@ export default function AddCardScreen() {
         </View>
         <FormMessage message={formError} />
         <SubmitButton label={t('cards.save')} onPress={submit} loading={add.isPending} />
-        <View className="gap-2 rounded-button border border-border bg-card p-[14px]">
+        <View className="gap-2 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10">
           <Text variant="label">{t('cards.testCards')}</Text>
           {TEST_CARDS.map((c) => (
             <Pressable

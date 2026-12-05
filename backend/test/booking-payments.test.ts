@@ -27,7 +27,8 @@ describe('accept', () => {
     const res = await api().post(`/api/bookings/${booking.id}/accept`).set('Authorization', guide.auth).expect(200);
     expect(res.body).toMatchObject({ payment: { ok: true, failureCode: null }, booking: { status: 'paid', contact: { phone: '+491701234567' } } });
     const payment = await prisma.payment.findFirstOrThrow({ where: { bookingId: booking.id } });
-    expect(payment).toMatchObject({ status: 'succeeded', amount: 7000, idempotencyKey: `booking:${booking.id}:attempt:1` });
+    // 2 guests, one price per booking: the charge is the Service price.
+    expect(payment).toMatchObject({ status: 'succeeded', amount: 3500, idempotencyKey: `booking:${booking.id}:attempt:1` });
 
     const asTourist = await api().get(`/api/bookings/${booking.id}`).set('Authorization', tourist.auth).expect(200);
     expect(asTourist.body.booking.contact).toEqual({ phone: '+34600123456', hasWhatsapp: true, hasViber: false, contactHours: '9-21 every day' });

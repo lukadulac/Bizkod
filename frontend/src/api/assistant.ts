@@ -12,12 +12,21 @@ export interface AssistantChatInput {
   messages: AssistantMessage[];
   /** The city the app is showing, so the assistant can search it without asking. */
   cityId?: string;
+  /** Where the device is, if the user allowed location: the assistant then knows the nearest city. */
+  location?: { latitude: number; longitude: number };
 }
+
+/** A recommended experience, with its city. */
+export type AssistantService = ServiceSearchResult & {
+  city: { id: string; name: string; timezone: string | null };
+};
 
 export interface AssistantChatResponse {
   message: AssistantMessage & { role: 'assistant' };
   /** Experiences the assistant recommends, best first; shown as cards under the reply. */
-  services: ServiceSearchResult[];
+  services: AssistantService[];
+  /** The assistant saved the user's favorite categories: refresh the profile. */
+  profileUpdated: boolean;
 }
 
 /** The server accepts at most this many messages; older turns are dropped first. */

@@ -40,7 +40,7 @@ export default function SavedScreen() {
           title={t('saved.emptyTitle')}
           body={t('saved.emptyBody')}
           action={
-            <Button variant="outline" onPress={() => router.navigate('/explore')}>
+            <Button variant="outline" onPress={() => router.navigate('/map')}>
               <Text>{t('saved.browse')}</Text>
             </Button>
           }
@@ -53,7 +53,7 @@ export default function SavedScreen() {
             ) : (
               <View
                 key={f.service.id}
-                className="flex-row items-center gap-3 rounded-button border border-dashed border-control bg-card p-3"
+                className="flex-row items-center gap-3 rounded-button border border-dashed border-control bg-glass-wash p-3"
               >
                 <View className="h-[60px] w-[60px] items-center justify-center rounded-[14px] bg-muted">
                   <Icon as={HeartOff} size={20} className="text-muted-foreground" />

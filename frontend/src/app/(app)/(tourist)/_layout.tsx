@@ -1,51 +1,45 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router';
+import { CalendarCheck, Map as MapIcon, Search, Sparkles, UserRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
-import { THEME } from '@/lib/theme';
+import {
+  FloatingTabBar,
+  FloatingTabBarContext,
+  type FloatingTabBarConfig,
+} from '@/components/floating-tab-bar';
 
 /**
- * Native tab bar (iOS UITabBarController / Android Material). On iOS 26+ the system draws it in
- * Liquid Glass, tints from the content behind it and minimizes it while scrolling down.
- * The web uses _layout.web.tsx (custom floating bar).
+ * Tourist tabs, the same on iOS, Android and web: a floating see-through bar with Bookings, a
+ * centre Search button (fans out the AI assistant and Map) and Profile. The app opens on the Map,
+ * the first screen. Home and Saved stay routes without a button: Saved is reached from Profile.
  */
 export default function TouristTabs() {
   const { t } = useTranslation();
+  const config: FloatingTabBarConfig = {
+    left: [{ route: 'trips', icon: CalendarCheck, label: t('tabs.bookings') }],
+    right: [{ route: 'me', icon: UserRound, label: t('tabs.profile') }],
+    center: {
+      icon: Search,
+      label: t('tabBar.search'),
+      choices: [
+        { route: 'assistant', icon: Sparkles, label: t('tabBar.ai') },
+        { route: 'map', icon: MapIcon, label: t('tabBar.map') },
+      ],
+    },
+  };
   return (
-    <NativeTabs
-      minimizeBehavior="onScrollDown"
-      tintColor={THEME.primary}
-      iconColor={{ default: THEME.mutedForeground, selected: THEME.primary }}
-      labelStyle={{
-        default: { color: THEME.mutedForeground },
-        selected: { color: THEME.primary, fontWeight: '600' },
-      }}
-    >
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Icon sf={{ default: 'safari', selected: 'safari.fill' }} md="explore" />
-        <NativeTabs.Trigger.Label>{t('tabs.home')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="map">
-        <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
-        <NativeTabs.Trigger.Label>{t('tabs.map')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="saved">
-        <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md="favorite" />
-        <NativeTabs.Trigger.Label>{t('tabs.saved')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="trips">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'calendar', selected: 'calendar.badge.checkmark' }}
-          md="event"
-        />
-        <NativeTabs.Trigger.Label>{t('tabs.bookings')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="me">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }}
-          md="person"
-        />
-        <NativeTabs.Trigger.Label>{t('tabs.profile')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <FloatingTabBarContext.Provider value>
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <FloatingTabBar {...props} config={config} />}
+      >
+        <Tabs.Screen name="map" />
+        <Tabs.Screen name="explore" />
+        <Tabs.Screen name="assistant" />
+        <Tabs.Screen name="saved" />
+        <Tabs.Screen name="trips" />
+        <Tabs.Screen name="me" />
+      </Tabs>
+    </FloatingTabBarContext.Provider>
   );
 }

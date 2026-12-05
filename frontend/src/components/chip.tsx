@@ -9,15 +9,15 @@ type ChipProps = Omit<PressableProps, 'children'> & {
   className?: string;
 };
 
-/** Filter chip (categories on Home): white with a warm border, forest green when selected. */
+/** Filter chip (categories on Home, chat suggestions): white glass, forest green when selected. */
 export function Chip({ label, selected = false, className, ...props }: ChipProps) {
   return (
     <Pressable
       role="button"
       aria-pressed={selected}
       className={cn(
-        'h-10 shrink-0 items-center justify-center rounded-tile border px-4 active:opacity-80',
-        selected ? 'border-primary bg-primary' : 'border-border bg-card',
+        'h-10 shrink-0 items-center justify-center rounded-tile border px-4 shadow-sm shadow-ink/10 active:opacity-80',
+        selected ? 'border-primary bg-primary' : 'border-transparent bg-glass',
         className,
       )}
       {...props}

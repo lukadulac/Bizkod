@@ -62,6 +62,21 @@ describe('POST /api/auth/register', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/password/i);
   });
 
+  it('requires a phone number from a tourist and saves it on the profile', async () => {
+    const { api } = buildTestApp();
+    const { phone: _phone, ...withoutPhone } = validTourist;
+    const missing = await register(api, withoutPhone);
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.details.phone).toEqual(['Required.']);
+    const bad = await register(api, { ...validTourist, phone: '0601234567' });
+    expect(bad.status).toBe(400);
+
+    const res = await register(api, validTourist);
+    expect(res.status).toBe(201);
+    const profile = await prisma.profile.findUniqueOrThrow({ where: { userId: res.body.user.id } });
+    expect(profile.phone).toBe(validTourist.phone);
+  });
+
   it('registers a guide', async () => {
     const { api } = buildTestApp();
     const res = await register(api, validGuide);

@@ -28,6 +28,26 @@ export function imageView(file: Pick<File, 'id'> | null | undefined) {
   return file ? { id: file.id, ...fileUrls(file) } : null;
 }
 
+/**
+ * Re-encodes an image the way every stored file is (ADR 0006): WebP with the long side ≤ 1600 px and
+ * all metadata (EXIF/GPS) dropped, plus a 400 px thumbnail. Throws if libvips can't decode the bytes.
+ */
+export async function encodeImage(data: Buffer): Promise<{ image: { data: Buffer; info: OutputInfo }; thumb: Buffer }> {
+  // rotate() applies the EXIF orientation before the metadata is dropped (sharp drops it by default).
+  const source = sharp(data, { failOn: 'error' }).rotate();
+  const image = await source
+    .clone()
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer({ resolveWithObject: true });
+  const thumb = await source
+    .clone()
+    .resize({ width: THUMB_SIDE, height: THUMB_SIDE, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 75 })
+    .toBuffer();
+  return { image, thumb };
+}
+
 export function createFilesService({ prisma, storage, clock, config }: AppContext) {
   async function removeStored(files: Pick<File, 'storageKey'>[]) {
     for (const f of files) {
@@ -48,18 +68,7 @@ export function createFilesService({ prisma, storage, clock, config }: AppContex
       let image: { data: Buffer; info: OutputInfo };
       let thumb: Buffer;
       try {
-        // rotate() applies the EXIF orientation before the metadata is dropped (sharp drops it by default).
-        const source = sharp(data, { failOn: 'error' }).rotate();
-        image = await source
-          .clone()
-          .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 82 })
-          .toBuffer({ resolveWithObject: true });
-        thumb = await source
-          .clone()
-          .resize({ width: THUMB_SIDE, height: THUMB_SIDE, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 75 })
-          .toBuffer();
+        ({ image, thumb } = await encodeImage(data));
       } catch {
         // Corrupt image, or a format libvips can't decode (e.g. HEVC-encoded HEIC).
         throw Errors.unsupportedFileType();

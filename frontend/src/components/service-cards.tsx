@@ -66,9 +66,12 @@ export function FavoriteButton({
 export function ServiceCardLarge({
   service,
   cityName,
+  className,
 }: {
   service: CardService;
   cityName?: string;
+  /** Width override, e.g. `w-full` in the assistant chat. */
+  className?: string;
 }) {
   const { t } = useTranslation();
   const theme = themeName(service);
@@ -76,7 +79,7 @@ export function ServiceCardLarge({
     <Pressable
       role="link"
       onPress={() => openService(service.id)}
-      className="w-[264px] gap-2.5 active:opacity-90"
+      className={cn('w-[264px] gap-2.5 active:opacity-90', className)}
     >
       <View className="relative h-[196px] overflow-hidden rounded-card">
         <Photo url={service.coverPhoto?.url} fallbackId={service.id} className="absolute inset-0" />
@@ -88,7 +91,9 @@ export function ServiceCardLarge({
         <FavoriteButton serviceId={service.id} className="absolute right-2.5 top-2.5" />
         <Badge variant="scrim" className="absolute bottom-2.5 right-2.5">
           <Text>
-            {t('services.perPerson', { price: formatMoney(service.priceAmount, service.currency) })}
+            {t('services.perBooking', {
+              price: formatMoney(service.priceAmount, service.currency),
+            })}
           </Text>
         </Badge>
       </View>
@@ -123,7 +128,7 @@ export function ServiceRow({
     <Pressable
       role="link"
       onPress={onPress ?? (() => openService(service.id))}
-      className="flex-row items-center gap-[14px] rounded-button border border-border bg-card p-2.5 active:opacity-90"
+      className="flex-row items-center gap-[14px] rounded-button bg-glass p-2.5 shadow-md shadow-ink/10 active:opacity-90"
     >
       <Photo
         url={service.coverPhoto?.thumbnailUrl ?? service.coverPhoto?.url}
@@ -142,7 +147,9 @@ export function ServiceRow({
         </Text>
         <View className="flex-row items-center gap-2">
           <Text variant="price">
-            {t('services.perPerson', { price: formatMoney(service.priceAmount, service.currency) })}
+            {t('services.perBooking', {
+              price: formatMoney(service.priceAmount, service.currency),
+            })}
           </Text>
           <Rating rating={service.rating} />
         </View>

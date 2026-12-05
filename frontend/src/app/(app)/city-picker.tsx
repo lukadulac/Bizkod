@@ -79,7 +79,7 @@ export default function CityPicker() {
                   setCity(item);
                   router.back();
                 }}
-                className="min-h-[60px] flex-row items-center gap-3 rounded-button border border-border bg-card px-[14px] active:bg-muted"
+                className="min-h-[60px] flex-row items-center gap-3 rounded-button bg-glass px-[14px] shadow-md shadow-ink/10 active:bg-muted"
               >
                 <View className="h-[38px] w-[38px] items-center justify-center rounded-tile bg-secondary">
                   <Icon as={MapPin} size={18} />

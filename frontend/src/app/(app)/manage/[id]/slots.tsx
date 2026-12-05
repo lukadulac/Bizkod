@@ -12,7 +12,7 @@ import { FormMessage } from '@/components/form-message';
 import { GlassIconButton } from '@/components/glass-icon-button';
 import { HeaderBar } from '@/components/hero-header';
 import { Screen, SectionTitle } from '@/components/screen';
-import { dayTimeToIso, SlotTimePicker, type DayTime } from '@/components/slot-time-picker';
+import { dayTimeToIso, SlotTimePicker, type DayTimes } from '@/components/slot-time-picker';
 import { EmptyState, LoadingState } from '@/components/states';
 import { Stepper } from '@/components/stepper';
 import { SubmitButton } from '@/components/submit-button';
@@ -33,14 +33,19 @@ export default function SlotsScreen() {
     queryKey: qk.slots(id, 'manage'),
     queryFn: () => servicesApi.managedSlots(id),
   });
-  const [start, setStart] = useState<DayTime | null>(null);
+  const [start, setStart] = useState<DayTimes | null>(null);
   const [weeks, setWeeks] = useState(1);
+  const times = start?.minutes.length ?? 0;
+  const total = times * weeks;
   const [message, setMessage] = useState<{ text: string; tone: 'error' | 'success' } | null>(null);
 
   const invalidate = () => client.invalidateQueries({ queryKey: ['services', id, 'slots'] });
   const add = useMutation({
     mutationFn: () =>
-      servicesApi.addSlots(id, { startsAt: dayTimeToIso(start!), repeatWeeks: weeks }),
+      servicesApi.addSlots(id, {
+        startsAt: start!.minutes.map((m) => dayTimeToIso(start!.day, m)),
+        repeatWeeks: weeks,
+      }),
     onSuccess: async (created) => {
       await invalidate();
       setMessage({ text: t('slots.added', { count: created.length }), tone: 'success' });
@@ -80,7 +85,7 @@ export default function SlotsScreen() {
         </>
       }
     >
-      <View className="gap-4 rounded-card border border-border bg-card p-4">
+      <View className="gap-4 rounded-card bg-glass p-4 shadow-md shadow-ink/10">
         <Text variant="h3">{t('slots.addTitle')}</Text>
         <SlotTimePicker value={start} onChange={setStart} />
         <View className="flex-row items-center justify-between">
@@ -92,10 +97,10 @@ export default function SlotsScreen() {
         </View>
         <FormMessage message={message?.text} tone={message?.tone} />
         <SubmitButton
-          label={weeks > 1 ? t('slots.addMany', { count: weeks }) : t('slots.addOne')}
+          label={total > 1 ? t('slots.addMany', { count: total }) : t('slots.addOne')}
           loading={add.isPending}
           onPress={() => {
-            if (!start) {
+            if (!times) {
               setMessage({ text: t('slots.pickStart'), tone: 'error' });
               return;
             }
@@ -116,7 +121,7 @@ export default function SlotsScreen() {
             {slots.data.map((slot) => (
               <View
                 key={slot.id}
-                className="min-h-[60px] flex-row items-center gap-3 rounded-button border border-border bg-card px-[14px] py-2"
+                className="min-h-[60px] flex-row items-center gap-3 rounded-button bg-glass px-[14px] py-2 shadow-md shadow-ink/10"
               >
                 <View className="flex-1 gap-1">
                   <Text className="font-sans-semibold text-[15px]">

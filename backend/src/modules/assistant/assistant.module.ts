@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { AppContext, FeatureModule } from '../../app-context.js';
+import { caller } from '../../lib/http.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { createRateLimiter } from '../../middleware/rate-limit.js';
 import { validate } from '../../middleware/validate.js';
@@ -20,7 +21,7 @@ export const assistantModule: FeatureModule = {
     });
 
     router.post('/assistant/chat', requireAuth(ctx.config), limiter, validate(chatSchema), async (req, res) => {
-      res.json(await assistant.chat(req.body as ChatInput));
+      res.json(await assistant.chat(caller(req).id, req.body as ChatInput));
     });
     return router;
   },

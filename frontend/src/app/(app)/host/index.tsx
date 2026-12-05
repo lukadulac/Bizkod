@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { CalendarClock, CircleAlert, PlusCircle, Sparkles } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { bookingsApi, profilesApi, qk, servicesApi } from '@/api/marketplace';
-import { BookingRow } from '@/components/booking-row';
+import { BookingsList } from '@/components/bookings-list';
+import { BrandLogo } from '@/components/brand-logo';
 import { HeaderBar } from '@/components/hero-header';
 import { Photo } from '@/components/photo';
 import { Rating } from '@/components/rating';
@@ -19,8 +20,13 @@ import { useBookings } from '@/hooks/use-bookings';
 import { formatMoney } from '@/lib/format';
 import { useAuthStore } from '@/store/auth-store';
 
-export default function HostHomeScreen() {
+/**
+ * The Host's main screen (the Bookings tab): stats in the header, the contact warning, booking
+ * requests and meetings by tab, then the Host's experiences.
+ */
+export default function HostBookingsScreen() {
   const { t } = useTranslation();
+  const client = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const services = useQuery({ queryKey: qk.myServices, queryFn: servicesApi.mine });
   const profile = useQuery({ queryKey: qk.profileMe, queryFn: profilesApi.me });
@@ -38,9 +44,11 @@ export default function HostHomeScreen() {
         void services.refetch();
         void bookings.refetch();
         void earnings.refetch();
+        void client.invalidateQueries({ queryKey: ['bookings'] });
       }}
       header={
         <>
+          <BrandLogo height={26} />
           <HeaderBar
             title={
               <Text className="text-[14px] text-primary-foreground/80">
@@ -49,8 +57,9 @@ export default function HostHomeScreen() {
             }
           />
           <Text variant="h1" className="text-[28px] text-primary-foreground">
-            {t('hostHome.title')}
+            {t('bookings.titleHost')}
           </Text>
+          <Text className="text-primary-foreground/85">{t('bookings.subtitleHost')}</Text>
           <View className="mt-1 flex-row gap-2">
             <Stat label={t('hostHome.requests')} value={String(waiting.length)} />
             <Stat label={t('hostHome.upcoming')} value={String(upcoming.length)} />
@@ -61,6 +70,7 @@ export default function HostHomeScreen() {
                   ? formatMoney(earnings.data.totalNetAmount, earnings.data.currency)
                   : '—'
               }
+              onPress={() => router.push('/earnings')}
             />
           </View>
         </>
@@ -83,19 +93,7 @@ export default function HostHomeScreen() {
         </Pressable>
       ) : null}
 
-      {waiting.length ? (
-        <View className="gap-3">
-          <SectionTitle title={t('hostHome.waiting', { count: waiting.length })} />
-          {waiting.slice(0, 3).map((b) => (
-            <BookingRow key={b.id} booking={b} />
-          ))}
-          {waiting.length > 3 ? (
-            <Button variant="link" size="link" onPress={() => router.navigate('/host/bookings')}>
-              <Text>{t('hostHome.seeAll')}</Text>
-            </Button>
-          ) : null}
-        </View>
-      ) : null}
+      <BookingsList role="guide" initialTab="action" />
 
       <View className="gap-3">
         <SectionTitle
@@ -129,7 +127,7 @@ export default function HostHomeScreen() {
                 key={s.id}
                 role="link"
                 onPress={() => router.push({ pathname: '/manage/[id]', params: { id: s.id } })}
-                className="flex-row items-center gap-[14px] rounded-button border border-border bg-card p-2.5 active:opacity-90"
+                className="flex-row items-center gap-[14px] rounded-button bg-glass p-2.5 shadow-md shadow-ink/10 active:opacity-90"
               >
                 <Photo
                   url={s.coverPhoto?.thumbnailUrl}
@@ -158,13 +156,18 @@ export default function HostHomeScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   return (
-    <View className="flex-1 gap-0.5 rounded-2xl border border-white/30 bg-white/10 px-3 py-2.5">
+    <Pressable
+      role={onPress ? 'link' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      className="flex-1 gap-0.5 rounded-2xl border border-white/30 bg-white/10 px-3 py-2.5 active:opacity-80"
+    >
       <Text className="font-display text-[18px] text-primary-foreground" numberOfLines={1}>
         {value}
       </Text>
       <Text className="text-[11px] text-primary-foreground/75">{label}</Text>
-    </View>
+    </Pressable>
   );
 }

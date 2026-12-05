@@ -14,7 +14,8 @@ cp .env.example .env          # set JWT_ACCESS_SECRET (e.g. `openssl rand -hex 3
 npm install                   # postinstall generates the Prisma client
 npm run db:deploy             # apply migrations
 npm run db:seed               # admin, reference data, demo tourist/guide (password: Demo12345!), a demo service,
-                              # a pending city, a pending request and two completed bookings
+                              # a pending city, a pending request and two completed bookings,
+                              # stock photos for every demo user and service (seed-images/CREDITS.md)
 npm run dev                   # http://localhost:4000
 ```
 
@@ -50,7 +51,9 @@ src/
     index.ts             FEATURE_MODULES: every marketplace module, mounted under /api
     auth/                routes → controller → service (+ schemas, tokens, password)
     <module>/            <module>.module.ts (router), <module>.jobs.ts for job owners
-  scripts/               seed.ts, seed-reference.ts (also used by the tests), seed-data.ts
+  scripts/               seed.ts, seed-reference.ts (also used by the tests), seed-data.ts,
+                         seed-demo-catalog.ts, seed-demo-photos.ts
+seed-images/             demo avatars and service photos used by the seed, with CREDITS.md
 test/
   helpers.ts             buildTestApp (FakeClock, demo payments, in-memory storage), resetDb
   factories.ts           createUser, createProfile, createCard, createService, createSlot, createBooking, createPendingCity
@@ -125,7 +128,7 @@ Base `/api`, JSON, `Authorization: Bearer <accessToken>`. Errors: `{ error: { co
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/register` | `email, password, firstName, lastName, role: tourist\|guide` | 201 `{ user }` |
+| POST | `/register` | `email, password, firstName, lastName, role: tourist\|guide, phone` (E.164; required for tourists, saved on the profile) | 201 `{ user }` |
 | POST | `/login` | `email, password` | 200 `{ accessToken, refreshToken, user }` |
 | POST | `/refresh` | `refreshToken` | 200 `{ accessToken, refreshToken }` |
 | POST | `/logout` | `refreshToken` | 204 |
@@ -142,7 +145,7 @@ Deactivated users can't log in or refresh.
 | GET | `/countries`, `/categories` | public | |
 | GET | `/cities?query=&countryCode=` | public | approved cities; a Guide also sees their own pending proposals |
 | POST | `/cities` | guide | `countryCode, name, latitude, longitude`; `409 CITY_EXISTS` with `details.cityId` |
-| GET / PUT | `/profiles/me` | user | bio, languages (ISO 639-1), homeCountryId, avatarFileId, phone (E.164), hasWhatsapp, hasViber, contactHours; Guides get `contactComplete` |
+| GET / PUT | `/profiles/me` | user | bio, languages (ISO 639-1), homeCountryId, avatarFileId, phone (E.164; a tourist can't remove it), hasWhatsapp, hasViber, contactHours, favoriteCategoryIds (max 10, in order; returned as `favoriteCategories`); Guides get `contactComplete` |
 | GET | `/users/:id/profile` | public | never contact fields; a Guide's active Services |
 | GET | `/users/:id/reviews`, `/services/:id/reviews` | public (token optional) | visibility rules of spec 0002 |
 | POST | `/files` | user | multipart `file` + `purpose: avatar\|service_photo\|review_photo` → `{ file: { id, url, thumbnailUrl } }` |
@@ -153,7 +156,7 @@ Deactivated users can't log in or refresh.
 | GET | `/services/:id/slots?from=&to=&view=free\|manage` | public (token optional) | free slots; `manage` is the owner's calendar with bookings |
 | GET | `/services/mine` | guide | every status |
 | POST / PATCH | `/services`, `/services/:id` | guide | draft fields, `categoryIds` (1–5, one theme), `photoFileIds` (≤ 10, in order); city locked after draft |
-| POST | `/services/:id/slots` | guide | `startsAt, repeatWeeks` (1–12 weekly occurrences, same local time) |
+| POST | `/services/:id/slots` | guide | `startsAt` (one ISO time or an array of 1–24), `repeatWeeks` (1–12 weekly occurrences of each, same local time) |
 | DELETE | `/slots/:id` | guide | `409 SLOT_HAS_BOOKING` while a live booking holds it |
 | POST | `/services/:id/publish` | guide | `paymentMethodId`; charges the first month; `402 PAYMENT_FAILED`, `409 CITY_NOT_APPROVED`, `409 PROFILE_INCOMPLETE` |
 | POST | `/services/:id/pause`, `/services/:id/resume` | guide | |
@@ -162,7 +165,7 @@ Deactivated users can't log in or refresh.
 | GET / PUT / DELETE | `/favorites`, `/favorites/:serviceId` | tourist | idempotent |
 | POST / GET | `/payments/methods` | user | `number, expMonth, expYear, cvc` → only brand, last 4 and expiry are stored |
 | PUT / DELETE | `/payments/methods/:id/default`, `/payments/methods/:id` | user | removal refused while a live subscription or unpaid booking uses the card |
-| POST | `/bookings` | tourist | `slotId, guestsCount, touristPhone, paymentMethodId`; nothing charged; `409 SLOT_TAKEN` |
+| POST | `/bookings` | tourist | `slotId, guestsCount, paymentMethodId`, optional `touristPhone` (defaults to the profile phone); nothing charged; `409 SLOT_TAKEN` |
 | GET | `/bookings?role=tourist\|guide&status=` | user | newest first; no contact in lists |
 | GET | `/bookings/:id` | participant | `contact` once paid; `review` section; the Guide sees the Tourist's reviews from other Guides |
 | POST | `/bookings/:id/accept`, `/bookings/:id/decline` | guide | accept charges at once → `{ booking, payment: { ok, failureCode } }` |
@@ -180,7 +183,7 @@ Deactivated users can't log in or refresh.
 | POST | `/admin/users/:id/deactivate` | admin | logs out, archives Services, cancels future bookings with refunds |
 | POST | `/admin/services/:id/deactivate` | admin | archived, subscription canceled |
 | POST | `/admin/jobs/run` | admin | runs the five jobs → `{ jobs: { name: rowsChanged } }` |
-| POST | `/assistant/chat` | user | `messages: [{ role: user\|assistant, content }]` (1–30, last is the user's), optional `cityId` → `{ message, services }`; `503 ASSISTANT_UNAVAILABLE` without `ANTHROPIC_API_KEY`; own rate limit `ASSISTANT_RATE_LIMIT_MAX` |
+| POST | `/assistant/chat` | user | `messages: [{ role: user\|assistant, content }]` (1–30, last is the user's), optional `cityId` and `location: { latitude, longitude }` → `{ message, services, profileUpdated }`; `503 ASSISTANT_UNAVAILABLE` without `ANTHROPIC_API_KEY`; own rate limit `ASSISTANT_RATE_LIMIT_MAX` |
 
 Behind a reverse proxy (nginx, PaaS) set `TRUST_PROXY` (e.g. `1`), otherwise the rate limit only sees the proxy's IP. The value `true` is rejected because a client could bypass the rate limit via `X-Forwarded-For`.
 

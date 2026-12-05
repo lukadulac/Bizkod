@@ -12,6 +12,45 @@ const MAX_CITY_RESULTS = 1000;
 
 const average = (sum: number, count: number) => (count > 0 ? sum / count : -1);
 
+/** At most this many Services are ranked in memory for a search across every city. */
+const MAX_WIDE_RESULTS = 2000;
+
+/** Words of 2+ letters: each must match somewhere (title, description, host, city, category). */
+const words = (text: string | undefined) =>
+  (text ?? '')
+    .split(/[\s,.;:!?]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2)
+    .slice(0, 8);
+
+/** A search over every city (or some), used by the AI assistant (spec 0004). */
+export interface WideSearch {
+  /** Empty or missing: every city. */
+  cityIds?: string[];
+  categoryIds?: string[];
+  /** Local dates (YYYY-MM-DD, inclusive), in each Service's city time zone: needs a free Slot in the range. */
+  from?: string;
+  to?: string;
+  /** Free text matched word by word against title, description, meeting point, host name and bio, city and categories. */
+  text?: string;
+  guideIds?: string[];
+  guests?: number;
+  /** Minor units. */
+  maxPrice?: number;
+  /** Ranked first by "best": the user's favorite categories. */
+  preferredCategoryIds?: string[];
+  sort?: 'best' | 'rating' | 'price' | 'soonest';
+  limit: number;
+}
+
+/** Hosts by name, bio, the titles of their experiences, language or city. */
+export interface HostSearch {
+  text?: string;
+  cityId?: string;
+  language?: string;
+  limit: number;
+}
+
 /** Services visible to the public: active, of a Guide who isn't deactivated. */
 const PUBLIC_SERVICE: Prisma.ServiceWhereInput = { status: 'active', guide: { deactivatedAt: null } };
 
@@ -73,6 +112,102 @@ export function createDiscoveryService({ prisma, clock, config }: AppContext) {
         total: rows.length,
         services: rows.slice(q.offset, q.offset + q.limit).map(({ _s, ...row }) => row),
       };
+    },
+
+    /** Search across cities, dates, text and hosts (the AI assistant's search). Same row shape as `searchServices`. */
+    async searchAnywhere(q: WideSearch) {
+      const now = clock.now();
+      const free = freeSlotWhere(now, config.bookingMinLeadHours);
+      const and: Prisma.ServiceWhereInput[] = [];
+      if (q.cityIds?.length) and.push({ cityId: { in: q.cityIds } });
+      if (q.categoryIds?.length) and.push({ categories: { some: { categoryId: { in: q.categoryIds } } } });
+      if (q.guideIds?.length) and.push({ guideId: { in: q.guideIds } });
+      if (q.guests) and.push({ maxGuests: { gte: q.guests } });
+      if (q.maxPrice !== undefined) and.push({ priceAmount: { lte: q.maxPrice } });
+      for (const word of words(q.text)) {
+        const like = { contains: word, mode: 'insensitive' as const };
+        and.push({
+          OR: [
+            { title: like },
+            { description: like },
+            { meetingPoint: like },
+            { city: { name: like } },
+            { categories: { some: { category: { name: like } } } },
+            { guide: { OR: [{ firstName: like }, { lastName: like }, { profile: { bio: like } }] } },
+          ],
+        });
+      }
+      const services = await prisma.service.findMany({
+        where: { ...PUBLIC_SERVICE, AND: and },
+        include: { ...SERVICE_CARD_INCLUDE, city: true, guide: { include: USER_BLOCK_INCLUDE } },
+        take: MAX_WIDE_RESULTS,
+      });
+
+      // Free slots of the candidates, then the first one inside the range in each city's own time zone.
+      const slots = await prisma.serviceSlot.findMany({
+        where: { ...free, serviceId: { in: services.map((s) => s.id) } },
+        orderBy: { startsAt: 'asc' },
+        select: { serviceId: true, startsAt: true },
+      });
+      const firstFree = new Map<string, Date>();
+      const byId = new Map(services.map((s) => [s.id, s]));
+      for (const slot of slots) {
+        if (firstFree.has(slot.serviceId)) continue;
+        const tz = byId.get(slot.serviceId)?.city.timezone ?? 'UTC';
+        if (q.from && slot.startsAt < localDayRange(q.from, tz).start) continue;
+        if (q.to && slot.startsAt >= localDayRange(q.to, tz).end) continue;
+        firstFree.set(slot.serviceId, slot.startsAt);
+      }
+      const inRange = q.from || q.to ? services.filter((s) => firstFree.has(s.id)) : services;
+
+      const preferred = new Set(q.preferredCategoryIds ?? []);
+      const matches = (s: (typeof services)[number]) => s.categories.filter((c) => preferred.has(c.categoryId)).length;
+      const rating = (s: (typeof services)[number]) => average(s.ratingSum, s.ratingCount);
+      const soonest = (s: (typeof services)[number]) => firstFree.get(s.id)?.getTime() ?? Infinity;
+      inRange.sort((a, b) => {
+        if (q.sort === 'price') return a.priceAmount - b.priceAmount;
+        if (q.sort === 'soonest') return soonest(a) - soonest(b);
+        if (q.sort === 'rating') return rating(b) - rating(a) || b.ratingCount - a.ratingCount;
+        return matches(b) - matches(a) || rating(b) - rating(a) || b.ratingCount - a.ratingCount || soonest(a) - soonest(b);
+      });
+      return {
+        total: inRange.length,
+        services: inRange.slice(0, q.limit).map((s) => ({
+          ...serviceCard(s),
+          guide: userBlock(s.guide),
+          nextSlotAt: firstFree.get(s.id) ?? null,
+          city: { id: s.city.id, name: s.city.name, timezone: s.city.timezone },
+        })),
+      };
+    },
+
+    /** Hosts with at least one active Service, by name, bio, experience titles, language or city. */
+    async searchHosts(q: HostSearch) {
+      const active: Prisma.ServiceWhereInput = { status: 'active', ...(q.cityId && { cityId: q.cityId }) };
+      const and: Prisma.UserWhereInput[] = words(q.text).map((word) => {
+        const like = { contains: word, mode: 'insensitive' as const };
+        return { OR: [{ firstName: like }, { lastName: like }, { profile: { bio: like } }, { services: { some: { ...active, title: like } } }] };
+      });
+      const hosts = await prisma.user.findMany({
+        where: {
+          role: 'guide',
+          deactivatedAt: null,
+          services: { some: active },
+          ...(q.language && { profile: { languages: { has: q.language } } }),
+          AND: and,
+        },
+        include: { profile: { include: { avatar: true, homeCountry: true } }, _count: { select: { services: { where: active } } } },
+        take: MAX_CITY_RESULTS,
+      });
+      return hosts
+        .sort((a, b) => average(b.profile?.ratingSum ?? 0, b.profile?.ratingCount ?? 0) - average(a.profile?.ratingSum ?? 0, a.profile?.ratingCount ?? 0))
+        .slice(0, q.limit)
+        .map((h) => ({
+          ...userBlock(h),
+          bio: h.profile?.bio ?? null,
+          homeCountry: h.profile?.homeCountry?.name ?? null,
+          activeServicesCount: h._count.services,
+        }));
     },
 
     /** Guides with at least one active Service in the city (spec 0002, "Guide list"). */

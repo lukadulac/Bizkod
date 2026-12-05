@@ -49,7 +49,7 @@ export function PhotoStrip({
           accessibilityLabel={t('serviceForm.addPhotos')}
           disabled={adding}
           onPress={onAdd}
-          className="h-24 w-24 items-center justify-center gap-1 rounded-[14px] border border-dashed border-control bg-card active:bg-muted"
+          className="h-24 w-24 items-center justify-center gap-1 rounded-[14px] border border-dashed border-control bg-glass-wash active:bg-muted"
         >
           <Icon as={ImagePlus} size={22} className="text-sage" />
           <Text variant="caption">

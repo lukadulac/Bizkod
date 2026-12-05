@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Wallet } from 'lucide-react-native';
+import { ChevronLeft, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { bookingsApi, qk } from '@/api/marketplace';
 import { BookingStatusBadge } from '@/components/booking-status';
+import { GlassIconButton } from '@/components/glass-icon-button';
+import { HeaderBar } from '@/components/hero-header';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { Text } from '@/components/ui/text';
@@ -19,11 +21,19 @@ export default function EarningsScreen() {
 
   return (
     <Screen
-      withTabBar
       refreshing={earnings.isRefetching}
       onRefresh={() => void earnings.refetch()}
       header={
         <>
+          <HeaderBar
+            left={
+              <GlassIconButton
+                icon={ChevronLeft}
+                accessibilityLabel={t('common.back')}
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/host/me'))}
+              />
+            }
+          />
           <Text className="text-[14px] text-primary-foreground/80">{t('earnings.eyebrow')}</Text>
           <Text variant="h1" className="text-[36px] leading-[40px] text-primary-foreground">
             {data ? formatMoney(data.totalNetAmount, data.currency) : '—'}
@@ -39,7 +49,7 @@ export default function EarningsScreen() {
       ) : !data?.bookings.length ? (
         <EmptyState icon={Wallet} title={t('earnings.emptyTitle')} body={t('earnings.emptyBody')} />
       ) : (
-        <View className="overflow-hidden rounded-card border border-border bg-card">
+        <View className="rounded-card bg-glass shadow-md shadow-ink/10">
           {data.bookings.map((row, i) => (
             <Pressable
               key={row.bookingId}

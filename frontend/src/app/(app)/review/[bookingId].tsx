@@ -82,7 +82,7 @@ export default function ReviewScreen() {
         </>
       }
     >
-      <View className="items-center gap-2 rounded-card border border-border bg-card py-6">
+      <View className="items-center gap-2 rounded-card bg-glass py-6 shadow-md shadow-ink/10">
         <Text variant="label">{t('review.howWasIt')}</Text>
         <StarInput value={rating} onChange={setRating} />
         <Text variant="caption">
@@ -134,7 +134,7 @@ export default function ReviewScreen() {
                     onError: (err) => setError(errorMessage(toApiError(err))),
                   })
                 }
-                className="h-20 w-20 items-center justify-center rounded-tile border border-dashed border-control bg-card"
+                className="h-20 w-20 items-center justify-center rounded-tile border border-dashed border-control bg-glass-wash"
               >
                 <Icon as={ImagePlus} size={22} className="text-sage" />
               </Pressable>

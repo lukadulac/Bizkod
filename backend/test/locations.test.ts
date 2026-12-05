@@ -12,7 +12,8 @@ describe('reference data', () => {
     expect(countries.body.countries.map((c: { code: string }) => c.code)).toContain('ES');
 
     const res = await api().get('/api/categories').expect(200);
-    expect(res.body.categories[0]).toMatchObject({ slug: 'food-drink', kind: 'theme' });
+    expect(res.body.categories[0]).toMatchObject({ slug: 'food-drink', kind: 'theme', icon: 'utensils' });
+    expect(res.body.categories.every((c: { color: string }) => /^#[0-9A-F]{6}$/.test(c.color))).toBe(true);
     expect(res.body.categories.some((c: { kind: string }) => c.kind === 'audience')).toBe(true);
   });
 });
