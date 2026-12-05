@@ -4,7 +4,7 @@ import { caller, idParam, parseQuery } from '../../lib/http.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { z } from 'zod';
-import { listBookingsQuery, payBookingSchema, reserveSchema, type ReserveInput } from './bookings.schemas.js';
+import { cancelBookingSchema, listBookingsQuery, payBookingSchema, reserveSchema, type ReserveInput } from './bookings.schemas.js';
 import { createBookingsService } from './bookings.service.js';
 
 // Scope: reserve, accept/decline, pay, cancel and refunds, no-show, lists, contact reveal, guide
@@ -34,6 +34,13 @@ export const bookingsModule: FeatureModule = {
     router.post('/bookings/:id/pay', auth, requireRole('tourist'), validate(payBookingSchema), async (req, res) => {
       const { paymentMethodId } = req.body as z.infer<typeof payBookingSchema>;
       res.json({ booking: await bookings.pay(idParam(req), caller(req), paymentMethodId) });
+    });
+    router.post('/bookings/:id/cancel', auth, validate(cancelBookingSchema), async (req, res) => {
+      const { reason } = req.body as z.infer<typeof cancelBookingSchema>;
+      res.json(await bookings.cancelAsParticipant(idParam(req), caller(req), reason));
+    });
+    router.get('/guides/me/earnings', auth, requireRole('guide'), async (req, res) => {
+      res.json(await bookings.earnings(caller(req).id));
     });
     return router;
   },

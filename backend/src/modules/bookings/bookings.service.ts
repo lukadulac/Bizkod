@@ -7,7 +7,7 @@ import { Errors } from '../../lib/errors.js';
 import { USER_BLOCK_INCLUDE, userBlock } from '../profiles/profile-view.js';
 import { createPaymentsService, isCardExpired } from '../payments/payments.service.js';
 import { SLOT_HOLDING_STATUSES } from '../services/slots.service.js';
-import { BOOKING_INCLUDE, bookingView, type BookingRole, type BookingRow } from './booking-view.js';
+import { BOOKING_INCLUDE, bookingView, successfulPayment, type BookingRole, type BookingRow } from './booking-view.js';
 import type { ReserveInput } from './bookings.schemas.js';
 
 export interface Viewer {
@@ -16,6 +16,7 @@ export interface Viewer {
 }
 
 const earliest = (a: Date, b: Date) => (a < b ? a : b);
+const CANCELABLE: BookingStatus[] = ['pending', 'payment_failed', 'paid'];
 
 /** Platform fee rounded half up (spec 0002: `round(total × bps / 10000)`). */
 export function platformFee(total: number, bps: number): number {
@@ -91,6 +92,22 @@ export function createBookingsService(ctx: AppContext) {
     if (count === 1) return;
     await payments.refundPayment({ paymentId, initiatedBy: 'system', reason: 'Booking changed during payment' });
     throw Errors.invalidState('The booking changed while it was being paid; the payment was refunded.');
+  }
+
+  /**
+   * Cancels from `pending`, `payment_failed` or `paid` (conditional, so a booking changed meanwhile
+   * is refused), then refunds the paid charge if asked. The Slot is free again.
+   */
+  async function cancel(b: BookingRow, by: 'tourist' | 'guide' | 'admin', { refund, reason }: { refund: boolean; reason?: string }) {
+    if (!CANCELABLE.includes(b.status)) throw Errors.invalidState('This booking can no longer be canceled.');
+    const { count } = await prisma.booking.updateMany({
+      where: { id: b.id, status: b.status },
+      data: { status: 'canceled', canceledAt: clock.now(), canceledBy: by, cancelReason: reason ?? null },
+    });
+    if (count !== 1) throw Errors.invalidState('The booking changed; reload it and try again.');
+    const payment = b.status === 'paid' ? successfulPayment(b) : null;
+    if (refund && payment) await payments.refundPayment({ paymentId: payment.id, initiatedBy: by, reason });
+    return { refunded: Boolean(refund && payment) };
   }
 
   return {
@@ -209,6 +226,56 @@ export function createBookingsService(ctx: AppContext) {
       if (!result.ok) throw Errors.paymentFailed(result.failureCode ?? 'unknown');
       await markPaid(booking, 'payment_failed', result.payment.id);
       return view(await load(id), 'tourist');
+    },
+
+    /**
+     * Refund table (spec 0002, "Cancel"): nothing charged before payment; a paid booking is refunded
+     * in full when the Guide cancels, or when the Tourist cancels at least FREE_CANCELLATION_HOURS before.
+     */
+    async cancelAsParticipant(id: string, viewer: Viewer, reason?: string) {
+      const { booking, role } = await asParticipant(id, viewer);
+      const hoursLeft = (booking.slot.startsAt.getTime() - clock.now().getTime()) / 3_600_000;
+      const refund = role === 'guide' || hoursLeft >= config.freeCancellationHours;
+      const { refunded } = await cancel(booking, role, { refund, reason });
+      return { booking: await view(await load(id), role), refunded };
+    },
+
+    /** Admin cancellation (user deactivation, reports): the Admin chooses whether a paid booking is refunded. */
+    async cancelAsAdmin(id: string, { refund, reason }: { refund: boolean; reason?: string }) {
+      return cancel(await load(id), 'admin', { refund, reason });
+    },
+
+    /** Refunds a booking's successful payment without changing its status (resolved no-show report). */
+    async refundBooking(id: string, initiatedBy: 'admin' | 'system', reason?: string) {
+      const payment = successfulPayment(await load(id));
+      if (!payment || payment.status !== 'succeeded') return null;
+      return payments.refundPayment({ paymentId: payment.id, initiatedBy, reason });
+    },
+
+    /** Per booking with a successful payment: total − platform fee, or 0 once refunded; plus the total. */
+    async earnings(guideId: string) {
+      const rows = await prisma.booking.findMany({
+        where: { guideId, payments: { some: { status: { in: ['succeeded', 'refunded'] } } } },
+        include: { service: { select: { id: true, title: true } }, slot: true, payments: { where: { status: { in: ['succeeded', 'refunded'] } } } },
+        orderBy: { paidAt: 'desc' },
+      });
+      const bookings = rows.map((b) => {
+        const refunded = b.payments.every((p) => p.status === 'refunded');
+        const netAmount = refunded ? 0 : b.totalAmount - b.platformFeeAmount;
+        return {
+          bookingId: b.id,
+          status: b.status,
+          service: b.service,
+          slotStartsAt: b.slot.startsAt,
+          paidAt: b.paidAt,
+          totalAmount: b.totalAmount,
+          platformFeeAmount: b.platformFeeAmount,
+          refunded,
+          netAmount,
+          currency: b.currency,
+        };
+      });
+      return { currency: 'EUR', totalNetAmount: bookings.reduce((sum, b) => sum + b.netAmount, 0), bookings };
     },
 
     async get(id: string, viewer: Viewer) {
