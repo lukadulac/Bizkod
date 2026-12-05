@@ -22,7 +22,9 @@ Jezik koji koristimo u kodu, dokumentima i prezentaciji. Ako se termin ovde menj
 | **Korisnik** | Svako ko ima nalog na platformi. Jedan nalog = jedna Uloga. | `User` / tabela `users` |
 | **Uloga** | Šta Korisnik sme da radi. Bira se pri registraciji (Turista ili Domaćin) i ne menja se kroz API. | enum `Role` |
 | **Turista** | (vidi gore) | `Role.tourist` |
-| **Domaćin** | (vidi gore). U kodu se zove *guide*; u UI-ju i prezentaciji koristimo „Domaćin“. | `Role.guide` |
+| **Domaćin** | (vidi gore). U kodu se zove *guide*; u prezentaciji „Domaćin“, u UI-ju (engleski) „Host“. | `Role.guide` |
 | **Admin** | Operater platforme. Ne može se registrovati, nastaje samo seed-om. | `Role.admin` |
 
 **Jezik koda:** engleski (tabele, kolone, enum vrednosti, API). Glosar ostaje na srpskom; kolona „U kodu“ je jedino mapiranje.
+
+**Jezik UI-ja:** engleski (Tourist, Host); prevodi kroz i18n.

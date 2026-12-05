@@ -3,12 +3,15 @@ import { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createBackgroundTasks } from './lib/background.js';
 import { createPrismaClient } from './lib/prisma.js';
-import { ConsoleMailer } from './mail/mailer.js';
+import { createMailer } from './mail/mailer.js';
 
 const config = loadConfig();
 const prisma = createPrismaClient(config.databaseUrl);
 const background = createBackgroundTasks();
-const app = createApp({ config, prisma, mailer: new ConsoleMailer(), background });
+if (config.nodeEnv === 'production') {
+  console.warn('[server] no mail transport configured: password reset emails will not be sent');
+}
+const app = createApp({ config, prisma, mailer: createMailer(config.nodeEnv), background });
 
 const server = app.listen(config.port, () => {
   console.info(`[server] listening on http://localhost:${config.port} (${config.nodeEnv})`);

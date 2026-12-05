@@ -1,0 +1,9 @@
+{
+  "common": {
+    "appName": "BizKod",
+    "tagline": "Meet the city through a local's eyes"
+  },
+  "setup": {
+    "apiUrl": "API: {{url}}"
+  }
+}

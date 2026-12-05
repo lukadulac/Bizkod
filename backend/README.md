@@ -61,12 +61,12 @@ test/                    Vitest + supertest
 | POST | `/refresh` | `refreshToken` | 200 `{ accessToken, refreshToken }` |
 | POST | `/logout` | `refreshToken` | 204 |
 | GET | `/me` | — (`Authorization: Bearer`) | 200 `{ user }` |
-| POST | `/forgot-password` | `email` | 202 (link se ispisuje u konzolu servera) |
+| POST | `/forgot-password` | `email` | 202 (van produkcije se link ispisuje u konzolu servera; u produkciji se ne šalje dok nema pravog mailera) |
 | POST | `/reset-password` | `token, newPassword` | 204 |
 
 Greške: `{ error: { code, message, details? } }`.
 
-Iza reverse proxy-ja (nginx, PaaS) postavi `TRUST_PROXY` (npr. `1`), inače rate limit vidi samo IP proxy-ja.
+Iza reverse proxy-ja (nginx, PaaS) postavi `TRUST_PROXY` (npr. `1`), inače rate limit vidi samo IP proxy-ja. Vrednost `true` se odbija jer bi klijent preko `X-Forwarded-For` zaobišao rate limit.
 
 Zaštita novih ruta:
 
