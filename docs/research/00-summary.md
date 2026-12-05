@@ -1,7 +1,7 @@
 # 00. Research summary: who needs this, and where to start
 
 BizKod 9.1 · compiled 2026-12-05 · full detail and all references in
-[01-who-needs-this.md](01-who-needs-this.md) and [02-where-in-the-world.md](02-where-in-the-world.md).
+[01-who-needs-this.md](market/01-who-needs-this.md) and [02-where-in-the-world.md](market/02-where-in-the-world.md).
 
 Each figure below has a source. "Interpretation" marks our own reasoning, not data.
 
@@ -9,7 +9,7 @@ Each figure below has a source. "Interpretation" marks our own reasoning, not da
 
 ## Update: market, niche, business model
 
-Detail in [03-best-fit-market.md](03-best-fit-market.md), [04-niches.md](04-niches.md) and [05-business-models.md](05-business-models.md). Headline figures were re-checked against their sources on 2026-12-05, and corrections were made in those files.
+Detail in [03-best-fit-market.md](market/03-best-fit-market.md), [04-niches.md](market/04-niches.md) and [05-business-models.md](business/05-business-models.md). Headline figures were re-checked against their sources on 2026-12-05, and corrections were made in those files.
 
 - **Market: Spain (Barcelona, then Valencia) replaces Belgrade as the recommended start. Runner-up: Thailand.**
   - Spain is #1 in the Global Citizen Solutions Digital Nomad Index 2026 (85.36).

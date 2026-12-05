@@ -21,13 +21,13 @@
 ### Global Citizen Solutions: Digital Nomad Index 2026
 - **Link:** https://www.globalcitizensolutions.com/digital-nomad-visa-index/
 - **Type:** company-published index
-- **Confirms:** Spain #1 (score 85.36), Portugal #6, Croatia #8 (see `../research/03-best-fit-market.md`).
+- **Confirms:** Spain #1 (score 85.36), Portugal #6, Croatia #8 (see `../research/market/03-best-fit-market.md`).
 - **Why it matters:** supports Spain as a nomad-friendly launch market.
 - **Caveats:** a company ranking, not official statistics.
 
 ## Do nomads want connections with locals?
 **Verdict: PARTLY TRUE.** Nomads clearly want connection and suffer from loneliness. Evidence that they want it **with locals specifically** is thin. Most nomads solve loneliness through other nomads (co-living, meetups, apps). Interest in locals is strongest among **longer-stay nomads in the "connecting/immersing" phase**. Their social-media presence shows reach, not proven demand for locals.
-Full write-up: [`../research/06-nomads-local-connection.md`](../research/06-nomads-local-connection.md). DOIs below checked against Crossref on 2026-12-05. Abstracts only.
+Full write-up: [`../research/nomads/06-nomads-local-connection.md`](../research/nomads/06-nomads-local-connection.md). DOIs below checked against Crossref on 2026-12-05. Abstracts only.
 
 ### Supports
 - **Zhou, Lian & Fan (2025 online, *Tourism Geographies* 2026).** "Digital nomads: transient social interactions and local (dis)embeddedness in DNA, China." https://doi.org/10.1080/14616688.2025.2595296. Interactions with locals (daily communication, buying and selling, culture) **enhance the nomad experience**. *Caveat:* domestic Chinese nomads in one town.

@@ -45,7 +45,7 @@ BizKod 9.1 · 2026-12-05 · combines [05a-idea-validation-academic.md](05a-idea-
 - Also cited in 05a: Wassler & Kirillova (2019). Hell is other people? *Tourism Management*. https://doi.org/10.1016/j.tourman.2018.10.005
 
 **Market and company sources**: see 05b and 01 for full entries and verification notes.
-- [M1] Booking.com, 2025 Travel & Sustainability Report (see 00-summary [A])
+- [M1] Booking.com, 2025 Travel & Sustainability Report (see ../00-summary.md [A])
 - [M2] Hostelworld, 2026 State of Solo Travel Report. https://www.hostelworld.com/state-of-solo-travel
 - [M3] Airbnb Q3 2025 earnings call (Chesky), via transcript (05b R2)
 - [M4] Couchsurfing 2020 paywall and safety incidents (05b R9)

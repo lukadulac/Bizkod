@@ -7,7 +7,7 @@ Idea tested: a mobile app where tourists find local people (dining together, sho
 Conventions
 - Every finding is tagged **SUPPORTS** or **CONTRADICTS** the idea.
 - Reference tags: [R#] = page I opened and read on 2026-12-05. [S#] = only a search-engine summary was available (page blocked, paywalled or unreadable); treat as unverified until opened. **(secondary)** = third-party report, not the company.
-- Findings already in `04a-competitors-marketplaces.md`, `04b-competitors-social-ai.md` and `01-who-needs-this.md` are referred to as [04a], [04b], [01] with their own citations and not repeated in detail.
+- Findings already in `../competitors/04a-competitors-marketplaces.md`, `../competitors/04b-competitors-social-ai.md` and `../market/01-who-needs-this.md` are referred to as [04a], [04b], [01] with their own citations and not repeated in detail.
 - No source found a published no-show rate for free tours, a published conversion rate for any "pay to meet a local person" app, or Experiences category shares from Airbnb. These are listed as gaps, not estimated.
 
 ---
