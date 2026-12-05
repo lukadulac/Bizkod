@@ -15,11 +15,11 @@ export interface AppDeps {
   prisma: PrismaClient;
   mailer: Mailer;
   background?: BackgroundTasks;
-  /** Dodatne rute montirane pre 404 handlera (koriste ih testovi). */
+  /** Extra routes mounted before the 404 handler (used by tests). */
   extraRoutes?: Router;
 }
 
-/** Sastavlja Express aplikaciju bez pokretanja servera (koriste je server i testovi). */
+/** Assembles the Express application without starting the server (used by the server and tests). */
 export function createApp({ config, prisma, mailer, background = createBackgroundTasks(), extraRoutes }: AppDeps) {
   const app = express();
   app.set('trust proxy', config.trustProxy);

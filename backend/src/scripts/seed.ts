@@ -5,7 +5,7 @@ import type { Role } from '../generated/prisma/enums.js';
 import { createPrismaClient } from '../lib/prisma.js';
 import { hashPassword } from '../modules/auth/password.js';
 
-// Idempotentan seed: Admin iz env varijabli (ADR 0003) + demo Turista i Domaćin van produkcije.
+// Idempotent seed: Admin from env variables (ADR 0003) + demo Tourist and Guide outside production.
 const SeedEnv = z.object({
   ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
   ADMIN_PASSWORD: z.string().min(8),
@@ -16,8 +16,8 @@ const env = SeedEnv.parse(process.env);
 const prisma = createPrismaClient(config.databaseUrl);
 
 /**
- * Kreira Korisnika ili mu osvežava lozinku. Nikad ne menja Ulogu postojećem nalogu
- * (sprečava da neko ko je prvi registrovao ADMIN_EMAIL postane admin) i gasi stare sesije.
+ * Creates a User or refreshes their password. Never changes the Role of an existing account
+ * (prevents whoever first registered ADMIN_EMAIL from becoming admin) and revokes old sessions.
  */
 async function upsertUser(user: { email: string; password: string; role: Role; firstName: string; lastName: string }) {
   const passwordHash = await hashPassword(user.password);

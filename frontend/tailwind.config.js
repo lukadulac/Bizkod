@@ -1,11 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // Sve putanje koje koriste NativeWind klase.
+  // All paths that use NativeWind classes.
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // Dizajn tokeni (boje, fontovi) dolaze ovde kad se definiše vizuelni identitet.
+      // Design tokens (colors, fonts) go here once the visual identity is defined.
     },
   },
   plugins: [],

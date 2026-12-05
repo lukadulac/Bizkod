@@ -62,7 +62,7 @@ describe('POST /api/auth/register', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/password/i);
   });
 
-  it('registers a guide (Domaćin)', async () => {
+  it('registers a guide', async () => {
     const { api } = buildTestApp();
     const res = await register(api, validGuide);
     expect(res.status).toBe(201);
@@ -185,7 +185,7 @@ describe('POST /api/auth/refresh', () => {
 
     const rotated = (await api().post('/api/auth/refresh').send({ refreshToken: stolen })).body.refreshToken as string;
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Date.now() + MINUTE); // posle grace perioda za mrežne retry-je
+    vi.setSystemTime(Date.now() + MINUTE); // after the grace period for network retries
     await api().post('/api/auth/refresh').send({ refreshToken: stolen }); // reuse
 
     expect((await api().post('/api/auth/refresh').send({ refreshToken: rotated })).status).toBe(401);

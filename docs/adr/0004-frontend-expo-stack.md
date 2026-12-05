@@ -1,24 +1,24 @@
-# 0004 — Frontend: jedna Expo (React Native) app za iOS, Android i web
+# 0004 — Frontend: a single Expo (React Native) app for iOS, Android and web
 
-**Status:** prihvaćeno (2026-12-05)
+**Status:** accepted (2026-12-05)
 
-## Kontekst
-Žiri traži da proizvod radi na računaru sa kog se prezentuje i da se vidi ceo put i Turiste i Domaćina. Backend (ADR 0001–0003) je klijent-agnostičan REST API sa Bearer tokenima.
+## Context
+The jury requires the product to work on the computer it is presented from and the whole journey of both the Tourist and the Guide to be visible. The backend (ADR 0001–0003) is a client-agnostic REST API with Bearer tokens.
 
-## Odluka
-- **Expo SDK 58 + TypeScript (strict + `noUncheckedIndexedAccess`)**, jedan codebase za **iOS, Android i web** (`react-native-web`, web kao SPA: `web.output = "single"`).
-  - Demo: Turista i Domaćin u dva browser prozora na laptopu; telefon preko Expo Go.
-- **Jedna aplikacija za obe Uloge.** Posle logina se prema `role` otvara deo aplikacije za Turistu ili Domaćina (Expo Router grupe ruta, npr. `(auth)`, `(tourist)`, `(guide)`). Nema posebne app za Domaćine.
-- **Navigacija:** Expo Router, rute u `src/app/`.
-- **Stilovi:** NativeWind **v4.2.7** (Tailwind CSS v3). v5 je u trenutku odluke bio release candidate. Dizajn tokeni idu u `tailwind.config.js`.
-- **Podaci i stanje:** **Axios** (jedna instanca u `src/api/client.ts`, interceptori za Bearer token i automatski `/auth/refresh`) + **Zustand** za klijentsko stanje (auth sesija i sl.).
-- **Tokeni:** `expo-secure-store` (Keychain/Keystore) na iOS/Android. SecureStore ne postoji na webu → refresh token u `localStorage`, access token samo u memoriji. Svestan kompromis za web demo (XSS rizik za refresh token); produkcija na webu → httpOnly cookie varijanta.
-- **i18n:** `i18next` + `react-i18next` + `expo-localization`. UI na **engleskom** (ciljna grupa su strani turisti); infrastruktura spremna za nove jezike (novi JSON u `src/i18n/locales` + unos u `resources`). Ključevi su tipizirani.
-- **Adresa API-ja:** `EXPO_PUBLIC_API_URL` ako je postavljen; inače web → `localhost:4000`, telefon u dev-u → IP laptopa iz Expo dev servera (`hostUri`). Backend CORS i `APP_URL` gledaju na Expo web (`http://localhost:8081`).
-- **Tipovi API-ja** se ručno preslikavaju u frontend (`src/types`) prema `docs/specs`. Nema zajedničkog paketa (monorepo alati nisu vredni 12h).
-- **Kvalitet:** ESLint (`eslint-config-expo`) + Prettier (`prettier-plugin-tailwindcss`). Testovi frontenda nisu deo setupa.
+## Decision
+- **Expo SDK 58 + TypeScript (strict + `noUncheckedIndexedAccess`)**, one codebase for **iOS, Android and web** (`react-native-web`, web as an SPA: `web.output = "single"`).
+  - Demo: Tourist and Guide in two browser windows on a laptop; phone via Expo Go.
+- **One application for both Roles.** After login, depending on `role`, the Tourist or Guide part of the app opens (Expo Router route groups, e.g. `(auth)`, `(tourist)`, `(guide)`). There is no separate app for Guides.
+- **Navigation:** Expo Router, routes in `src/app/`.
+- **Styles:** NativeWind **v4.2.7** (Tailwind CSS v3). v5 was a release candidate at the time of the decision. Design tokens go into `tailwind.config.js`.
+- **Data and state:** **Axios** (one instance in `src/api/client.ts`, interceptors for the Bearer token and automatic `/auth/refresh`) + **Zustand** for client state (auth session etc.).
+- **Tokens:** `expo-secure-store` (Keychain/Keystore) on iOS/Android. SecureStore does not exist on web → refresh token in `localStorage`, access token in memory only. A conscious trade-off for the web demo (XSS risk for the refresh token); production on web → httpOnly cookie variant.
+- **i18n:** `i18next` + `react-i18next` + `expo-localization`. UI in **English** (the target group is foreign tourists); infrastructure ready for new languages (new JSON in `src/i18n/locales` + an entry in `resources`). Keys are typed.
+- **API address:** `EXPO_PUBLIC_API_URL` if set; otherwise web → `localhost:4000`, phone in dev → laptop IP from the Expo dev server (`hostUri`). Backend CORS and `APP_URL` point to Expo web (`http://localhost:8081`).
+- **API types** are mirrored manually into the frontend (`src/types`) according to `docs/specs`. No shared package (monorepo tooling is not worth it for 12 hours).
+- **Quality:** ESLint (`eslint-config-expo`) + Prettier (`prettier-plugin-tailwindcss`). Frontend tests are not part of the setup.
 
-## Posledice
-- Native moduli van Expo Go zahtevaju development build; trenutno su sve zavisnosti kompatibilne sa Expo Go.
-- Node ≥ 22.13 (Expo SDK 58); repo ima `.nvmrc` (24).
-- Ručni tipovi mogu da se raziđu sa backendom. Ako se to pokaže kao problem → OpenAPI ili zajednički paket.
+## Consequences
+- Native modules outside Expo Go require a development build; currently all dependencies are compatible with Expo Go.
+- Node ≥ 22.13 (Expo SDK 58); the repo has `.nvmrc` (24).
+- Manual types can drift from the backend. If that turns out to be a problem → OpenAPI or a shared package.

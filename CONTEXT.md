@@ -1,30 +1,30 @@
-# Glosar domena
+# Domain glossary
 
-Jezik koji koristimo u kodu, dokumentima i prezentaciji. Ako se termin ovde menja, menja se i u kodu.
+The language we use in code, documents and the presentation. If a term changes here, it changes in the code too.
 
-| Termin | Značenje | Napomena |
+| Term (Serbian) | Meaning | Note |
 |---|---|---|
-| **Turista** | Korisnik koji putuje u grad i traži iskustvo sa lokalcem. Ciljna grupa: mladi solo putnici i parovi 20–35. | |
-| **Domaćin** | Lokalac koji nudi iskustvo. Centralni entitet koji Turista bira (bira se *osoba*, ne listing). | Tip: `osoba` (lokalac sa strašću) ili `biznis` (vinarija, salaš, zanatlija...). |
-| **Grad** | Lokacija u kojoj Domaćin deluje. Platforma je regionalna od starta. | |
-| **Profil interesa** | Šta Turista voli, kada dolazi i u koji Grad. Ulaz za Preporuku. | |
-| **Preporuka** | Rangiran spisak Domaćina koji odgovaraju Profilu interesa. | |
-| **Razgovor** | Chat između Turiste i Domaćina, vodi se kroz platformu. | |
-| **Ponuda** | Strukturisan predlog koji Domaćin šalje u Razgovoru: plan, datum/vreme, trajanje, cena. | |
-| **Dogovor** | Ponuda koju je Turista prihvatio. Tačka "od prvog koraka do dogovora" iz zadatka. | |
-| **Susret** | Realizovan Dogovor (iskustvo se desilo). | |
-| **Recenzija** | Obostrana ocena koja se može ostaviti samo za potvrđen Susret. | |
+| **Tourist** (Turista) | A User who travels to a City and looks for an experience with a local. Target group: young solo travelers and couples aged 20–35. | |
+| **Guide** (Domaćin) | A local who offers an experience. The central entity the Tourist chooses (the *person* is chosen, not a listing). The UI calls it "Host". | Type: `person` (a local with a passion) or `business` (winery, farm, craftsman...). |
+| **City** (Grad) | The location where a Guide operates. The platform is regional from the start. | |
+| **Interest profile** (Profil interesa) | What the Tourist likes, when they come and to which City. Input for the Recommendation. | |
+| **Recommendation** (Preporuka) | A ranked list of Guides that match the Interest profile. | |
+| **Conversation** (Razgovor) | A chat between a Tourist and a Guide, held through the platform. | |
+| **Offer** (Ponuda) | A structured proposal the Guide sends in a Conversation: plan, date/time, duration, price. | |
+| **Booking** (Dogovor) | An Offer the Tourist has accepted. The "from first step to agreement" point of the assignment. | |
+| **Meeting** (Susret) | A realized Booking (the experience took place). | |
+| **Review** (Recenzija) | A mutual rating that can only be left for a confirmed Meeting. | |
 
-## Korisnici i pristup
+## Users and access
 
-| Termin | Značenje | U kodu |
+| Term (Serbian) | Meaning | In code |
 |---|---|---|
-| **Korisnik** | Svako ko ima nalog na platformi. Jedan nalog = jedna Uloga. | `User` / tabela `users` |
-| **Uloga** | Šta Korisnik sme da radi. Bira se pri registraciji (Turista ili Domaćin) i ne menja se kroz API. | enum `Role` |
-| **Turista** | (vidi gore) | `Role.tourist` |
-| **Domaćin** | (vidi gore). U kodu se zove *guide*; u prezentaciji „Domaćin“, u UI-ju (engleski) „Host“. | `Role.guide` |
-| **Admin** | Operater platforme. Ne može se registrovati, nastaje samo seed-om. | `Role.admin` |
+| **User** (Korisnik) | Anyone who has an account on the platform. One account = one Role. | `User` / table `users` |
+| **Role** (Uloga) | What the User is allowed to do. Chosen at registration (Tourist or Guide) and not changed through the API. | enum `Role` |
+| **Tourist** (Turista) | (see above) | `Role.tourist` |
+| **Guide** (Domaćin) | (see above). Called *guide* in code; in the UI (English) it is "Host". | `Role.guide` |
+| **Admin** | Platform operator. Cannot register; created only by the seed. | `Role.admin` |
 
-**Jezik koda:** engleski (tabele, kolone, enum vrednosti, API). Glosar ostaje na srpskom; kolona „U kodu“ je jedino mapiranje.
+**Code language:** English (tables, columns, enum values, API). The glossary is in English; the Serbian terms in parentheses are a reference only, and the "In code" column is the mapping.
 
-**Jezik UI-ja:** engleski (Tourist, Host); prevodi kroz i18n.
+**UI language:** English (Tourist, Host); translated through i18n.

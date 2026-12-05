@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bizkod}
       POSTGRES_DB: ${POSTGRES_DB:-bizkod}
     ports:
-      # 5433 na hostu da ne bi bio konflikt sa lokalnim Postgres-om na 5432
+      # 5433 on the host to avoid a conflict with a local Postgres on 5432
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data

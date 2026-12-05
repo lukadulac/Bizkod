@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { Errors } from '../lib/errors.js';
 
-/** Validira i normalizuje `req.body`; greške po polju idu u `error.details`. */
+/** Validates and normalizes `req.body`; per-field errors go into `error.details`. */
 export function validate(schema: z.ZodType): RequestHandler {
   return (req, _res, next) => {
     const result = schema.safeParse(req.body ?? {});

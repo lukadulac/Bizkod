@@ -12,13 +12,13 @@ import {
   resetPasswordSchema,
 } from './auth.schemas.js';
 
-// Route: putanja → middleware → controller. Montira se na /api/auth.
+// Route: path → middleware → controller. Mounted at /api/auth.
 export function createAuthRouter(controller: AuthController, config: Config): Router {
   const router = Router();
 
   router.post('/register', createRateLimiter(config), validate(registerSchema), controller.register);
   router.post('/login', createRateLimiter(config), validate(loginSchema), controller.login);
-  // Refresh/logout legitimno idu češće (više uređaja/tabova) → blaži limit.
+  // Refresh/logout legitimately happen more often (multiple devices/tabs) → a looser limit.
   router.post('/refresh', createRateLimiter(config, { multiplier: 5 }), validate(refreshTokenSchema), controller.refresh);
   router.post('/logout', createRateLimiter(config, { multiplier: 5 }), validate(refreshTokenSchema), controller.logout);
   router.get('/me', requireAuth(config), controller.me);

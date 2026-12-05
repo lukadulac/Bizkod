@@ -13,8 +13,8 @@ export type ErrorCode =
   | 'INTERNAL_ERROR';
 
 /**
- * Očekivana (poslovna) greška. Service sloj je baca, centralni error handler
- * je pretvara u `{ error: { code, message, details? } }`.
+ * Expected (business) error. The service layer throws it, the central error handler
+ * turns it into `{ error: { code, message, details? } }`.
  */
 export class AppError extends Error {
   constructor(

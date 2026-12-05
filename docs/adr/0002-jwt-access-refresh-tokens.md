@@ -1,17 +1,17 @@
-# 0002 — JWT access token + opozivi refresh token
+# 0002 — JWT access token + revocable refresh token
 
-**Status:** prihvaćeno (2026-12-05)
+**Status:** accepted (2026-12-05)
 
-## Kontekst
-Klijent može biti web (React) ili mobilni (React Native). Cookie sesije su nezgodne za RN; čist dugotrajni JWT ne može da se opozove.
+## Context
+The client can be web (React) or mobile (React Native). Cookie sessions are awkward for RN; a plain long-lived JWT cannot be revoked.
 
-## Odluka
-- **Access token:** JWT, kratko traje (15 min), šalje se u `Authorization: Bearer`. Sadrži `sub` (user id) i `role`.
-- **Refresh token:** nasumičan, nije JWT, traje 7 dana, u bazi se čuva samo njegov heš (tabela `refresh_tokens`). Rotira se pri svakom `/refresh`: stari dobija `revoked_at`, izdaje se novi.
-- **Detekcija krađe:** ako stigne neistekao token sa `revoked_at` (već rotiran) više od 30 s posle rotacije, brišu se sve sesije tog Korisnika. Unutar 30 s (izgubljen odgovor, dva taba istovremeno) samo 401, bez gašenja. Rotacija (opoziv starog + upis novog) je u jednoj transakciji.
-- **Logout i reset lozinke brišu redove** umesto da postave `revoked_at`. Razlog (otkriven testom): da se odjavljeni token ne bi pri ponovnom slanju protumačio kao krađa i ugasio sesije na drugim uređajima. `revoked_at` znači isključivo „zamenjen rotacijom“.
-- Oba tokena se vraćaju u JSON body-ju; klijent bira gde ih čuva (secure storage na RN, memorija/storage na webu).
+## Decision
+- **Access token:** JWT, short-lived (15 min), sent in `Authorization: Bearer`. Contains `sub` (user id) and `role`.
+- **Refresh token:** random, not a JWT, lives 7 days, only its hash is stored in the database (table `refresh_tokens`). Rotated on every `/refresh`: the old one gets `revoked_at`, a new one is issued.
+- **Theft detection:** if an unexpired token with `revoked_at` (already rotated) arrives more than 30 s after the rotation, all sessions of that User are deleted. Within 30 s (lost response, two tabs at once) only a 401, without revoking. The rotation (revoking the old one + writing the new one) is in a single transaction.
+- **Logout and password reset delete rows** instead of setting `revoked_at`. Reason (found by a test): so that a logged-out token, when sent again, is not interpreted as theft and does not shut down sessions on other devices. `revoked_at` means exclusively "replaced by rotation".
+- Both tokens are returned in the JSON body; the client chooses where to store them (secure storage on RN, memory/storage on web).
 
-## Posledice
-- Logout i reset lozinke stvarno poništavaju pristup (najkasnije posle isteka access tokena, ≤15 min).
-- Jedna dodatna tabela i endpoint. Odbačeno: samo JWT (nema opoziva), session cookie (loše za RN).
+## Consequences
+- Logout and password reset really cancel access (at the latest after the access token expires, ≤15 min).
+- One additional table and endpoint. Rejected: JWT only (no revocation), session cookie (bad for RN).

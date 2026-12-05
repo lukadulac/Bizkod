@@ -9,7 +9,7 @@ import type {
 } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 
-// Controller: HTTP ↔ service. Body je već validiran u route sloju (validate middleware).
+// Controller: HTTP ↔ service. The body is already validated in the route layer (validate middleware).
 export function createAuthController(service: AuthService) {
   return {
     async register(req: Request, res: Response) {

@@ -3,8 +3,8 @@ import axios from 'axios';
 import { config } from '@/lib/config';
 
 /**
- * Jedina axios instanca u aplikaciji. Interceptori (Bearer token, automatski /auth/refresh)
- * dodaju se ovde u auth feature-u — vidi docs/adr/0004-frontend-expo-stack.md.
+ * The only axios instance in the app. Interceptors (Bearer token, automatic /auth/refresh)
+ * are added here in the auth feature — see docs/adr/0004-frontend-expo-stack.md.
  */
 export const api = axios.create({
   baseURL: config.apiUrl,

@@ -1,2 +1,2 @@
-// TS 6 proverava side-effect importe; global.css obrađuje NativeWind/Metro.
+// TS 6 checks side-effect imports; global.css is handled by NativeWind/Metro.
 declare module '*.css';

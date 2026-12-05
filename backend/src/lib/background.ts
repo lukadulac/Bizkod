@@ -1,7 +1,7 @@
 /**
- * Poslovi van request-a (npr. slanje emaila), da vreme/ishod odgovora ne zavisi od njih.
- * `drain()` čeka sve započete poslove (graceful shutdown, testovi).
- * Svesno pojednostavljenje: in-process; za produkciju → red poslova (npr. pg-boss/BullMQ).
+ * Work outside the request (e.g. sending email), so response time/outcome does not depend on it.
+ * `drain()` waits for all started jobs (graceful shutdown, tests).
+ * Deliberate simplification: in-process; for production → a job queue (e.g. pg-boss/BullMQ).
  */
 export interface BackgroundTasks {
   run(name: string, task: () => Promise<void>): void;

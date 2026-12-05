@@ -13,9 +13,9 @@ const EnvSchema = z.object({
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   AUTH_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
-  // Express `trust proxy`: false (direktno), broj hopova (npr. 1) ili lista IP/subnet-a.
-  // `true` se odbija: tada je req.ip krajnje levi X-Forwarded-For, koji klijent bira sam,
-  // pa bi svaki zahtev mogao da dobije novi rate-limit bucket.
+  // Express `trust proxy`: false (direct), number of hops (e.g. 1) or a list of IPs/subnets.
+  // `true` is rejected: then req.ip is the leftmost X-Forwarded-For, which the client chooses,
+  // so every request could get a new rate-limit bucket.
   TRUST_PROXY: z
     .string()
     .trim()
@@ -46,7 +46,7 @@ export interface Config {
   trustProxy: false | number | string;
 }
 
-/** Čita i validira env varijable. Baca grešku (bez vrednosti tajni) ako nešto nedostaje. */
+/** Reads and validates env variables. Throws (without secret values) if something is missing. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {

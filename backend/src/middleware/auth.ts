@@ -4,10 +4,10 @@ import type { Role } from '../generated/prisma/enums.js';
 import { Errors } from '../lib/errors.js';
 import { verifyAccessToken } from '../modules/auth/tokens.js';
 
-/** Zahteva važeći access token (`Authorization: Bearer ...`) i postavlja `req.user`. */
+/** Requires a valid access token (`Authorization: Bearer ...`) and sets `req.user`. */
 export function requireAuth(config: Pick<Config, 'jwtAccessSecret'>): RequestHandler {
   return (req, _res, next) => {
-    // Šema je case-insensitive (RFC 9110), dozvoljen je višestruki razmak.
+    // The scheme is case-insensitive (RFC 9110), multiple spaces are allowed.
     const token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
     if (!token) return next(Errors.unauthorized());
 
@@ -19,7 +19,7 @@ export function requireAuth(config: Pick<Config, 'jwtAccessSecret'>): RequestHan
   };
 }
 
-/** Koristi se posle `requireAuth`. Uloga se čita iz tokena. */
+/** Used after `requireAuth`. The Role is read from the token. */
 export function requireRole(...roles: Role[]): RequestHandler {
   return (req, _res, next) => {
     if (!req.user) return next(Errors.unauthorized());

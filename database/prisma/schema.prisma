@@ -1,5 +1,5 @@
-// Izvor istine za šemu baze. Migracije: database/prisma/migrations.
-// Prisma CLI se pokreće iz /backend (vidi backend/prisma.config.ts).
+// Source of truth for the database schema. Migrations: database/prisma/migrations.
+// The Prisma CLI is run from /backend (see backend/prisma.config.ts).
 
 generator client {
   provider            = "prisma-client"
@@ -12,7 +12,7 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Uloga Korisnika (vidi CONTEXT.md). guide = Domaćin.
+/// The User Role (see CONTEXT.md). guide = Guide (UI: "Host"; Serbian: Domaćin).
 enum Role {
   admin
   tourist
@@ -21,7 +21,7 @@ enum Role {
 
 model User {
   id           String   @id @default(uuid()) @db.Uuid
-  /// Čuva se trimovan i lowercase.
+  /// Stored trimmed and lowercase.
   email        String   @unique
   passwordHash String   @map("password_hash")
   role         Role
@@ -39,7 +39,7 @@ model User {
 model RefreshToken {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
-  /// SHA-256 heš tokena; sam token se nikad ne čuva.
+  /// SHA-256 hash of the token; the token itself is never stored.
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
@@ -54,7 +54,7 @@ model RefreshToken {
 model PasswordResetToken {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
-  /// SHA-256 heš tokena; sam token se nikad ne čuva.
+  /// SHA-256 hash of the token; the token itself is never stored.
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
