@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { CalendarDays, CreditCard, Lock, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +71,6 @@ export default function AddCardScreen() {
       className="flex-1 bg-background"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Stack.Screen options={{ presentation: 'modal' }} />
       <View className="flex-row items-center justify-between px-5 pb-3 pt-5">
         <Text variant="h3">{t('cards.addTitle')}</Text>
         <Pressable

@@ -81,7 +81,7 @@ export default function ServiceDetailScreen() {
               icon={ChevronLeft}
               accessibilityLabel={t('common.back')}
               onPress={() => router.back()}
-              className="bg-ink/30"
+              variant="clear"
             />
             <FavoriteButton serviceId={s.id} className="h-11 w-11 rounded-icon" />
           </View>

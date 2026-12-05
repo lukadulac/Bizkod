@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import type { ServiceCard as ServiceCardData, UserBlock } from '@/api/marketplace-types';
+import { GlassSurface } from '@/components/glass';
 import { Photo } from '@/components/photo';
 import { Rating } from '@/components/rating';
 import { Badge } from '@/components/ui/badge';
@@ -38,12 +39,25 @@ export function FavoriteButton({
       accessibilityLabel={saved ? t('services.unsave') : t('services.save')}
       onPress={() => favorites.toggle(serviceId)}
       hitSlop={6}
-      className={cn(
-        'h-9 w-9 items-center justify-center rounded-tile border border-white/40 bg-ink/30 active:opacity-80',
-        className,
-      )}
+      className={cn('h-9 w-9 rounded-tile active:scale-95', className)}
     >
-      <Icon as={Heart} size={17} className="text-white" fill={saved ? '#FFFFFF' : 'transparent'} />
+      {/* Clear glass over photos; the scrim fallback keeps the heart readable on light images. */}
+      <GlassSurface
+        variant="clear"
+        interactive
+        fallbackClassName="bg-ink/30"
+        className={cn(
+          'h-full w-full items-center justify-center',
+          className?.includes('rounded-icon') ? 'rounded-icon' : 'rounded-tile',
+        )}
+      >
+        <Icon
+          as={Heart}
+          size={17}
+          className="text-white"
+          fill={saved ? '#FFFFFF' : 'transparent'}
+        />
+      </GlassSurface>
     </Pressable>
   );
 }

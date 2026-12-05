@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { Building2, Search, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +53,6 @@ export default function ProposeCityScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ presentation: 'modal' }} />
       <View className="flex-row items-center justify-between px-5 pb-3 pt-5">
         <Text variant="h3">{t('proposeCity.title')}</Text>
         <Pressable

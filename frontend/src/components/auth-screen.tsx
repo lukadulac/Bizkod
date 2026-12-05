@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassIconButton, GlassIconTile } from '@/components/glass-icon-button';
 import { HeaderBar, HeroHeader } from '@/components/hero-header';
 import { SceneArt, type SceneKind } from '@/components/scene-art';
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
@@ -71,14 +70,7 @@ export function AuthScreen(props: AuthScreenProps) {
                 {props.title}
               </Text>
             }
-            right={
-              <View
-                aria-hidden
-                className="h-11 w-11 items-center justify-center rounded-icon border border-white/40 bg-white/15"
-              >
-                <Icon as={props.icon} size={20} className="text-primary-foreground" />
-              </View>
-            }
+            right={<GlassIconTile icon={props.icon} className="h-11 w-11 rounded-icon" />}
           />
           <Text className="text-[14px] leading-[21px] text-primary-foreground/85">
             {props.subtitle}
