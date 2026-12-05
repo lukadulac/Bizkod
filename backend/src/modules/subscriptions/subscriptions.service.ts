@@ -4,7 +4,8 @@ import type { SubscriptionStatus } from '../../generated/prisma/enums.js';
 import { violatedConstraint } from '../../lib/db-errors.js';
 import { Errors } from '../../lib/errors.js';
 import { addMonths } from '../../lib/timezone.js';
-import { createPaymentsService, type ChargeOnceResult } from '../payments/payments.service.js';
+import { addTime } from '../../lib/clock.js';
+import { createPaymentsService, isCardExpired, type ChargeOnceResult } from '../payments/payments.service.js';
 import { missingContact } from '../profiles/profile-view.js';
 import { createServicesService } from '../services/services.service.js';
 import { MONTHLY_PLAN } from '../../scripts/seed-data.js';
@@ -67,10 +68,94 @@ export function createSubscriptionsService(ctx: AppContext) {
     await tx.service.updateMany({ where: { id: serviceId, status: { not: 'archived' } }, data: { status: 'archived', archivedAt: clock.now() } });
   }
 
+  /** Ends live subscriptions without renewal (admin deactivation). */
+  async function cancelLive(tx: Prisma.TransactionClient, where: Prisma.ServiceSubscriptionWhereInput) {
+    const now = clock.now();
+    await tx.serviceSubscription.updateMany({
+      where: { ...where, status: { in: LIVE_SUBSCRIPTION } },
+      data: { status: 'canceled', canceledAt: now, endedAt: now, cancelAtPeriodEnd: true, nextChargeAt: null },
+    });
+  }
+
+  /** Renewal job, one subscription at a time (spec 0002, "Subscriptions": Renewal). Returns rows changed. */
+  async function renewDue(): Promise<number> {
+    const now = clock.now();
+    let changed = 0;
+
+    // Paused (cancel at period end) and the period is over: canceled, the Service archived.
+    const ending = await prisma.serviceSubscription.findMany({
+      where: { status: { in: LIVE_SUBSCRIPTION }, cancelAtPeriodEnd: true, currentPeriodEnd: { lte: now } },
+    });
+    for (const sub of ending) {
+      changed += await prisma.$transaction(async (tx) => {
+        const { count } = await tx.serviceSubscription.updateMany({
+          where: { id: sub.id, status: sub.status },
+          data: { status: 'canceled', canceledAt: now, endedAt: now, nextChargeAt: null },
+        });
+        if (count) await archiveService(tx, sub.serviceId);
+        return count;
+      });
+    }
+
+    // Due renewals and past-due retries.
+    const due = await prisma.serviceSubscription.findMany({
+      where: { status: { in: LIVE_SUBSCRIPTION }, cancelAtPeriodEnd: false, nextChargeAt: { lte: now } },
+      include: { service: { select: { guideId: true } }, paymentMethod: true },
+      orderBy: { nextChargeAt: 'asc' },
+      take: 200,
+    });
+    for (const sub of due) {
+      const card = sub.paymentMethod;
+      const usable = card && !card.detachedAt && !isCardExpired(card, now);
+      const charge = usable ? await chargeNextPeriod(sub, card.id, sub.service.guideId) : null;
+      if (charge?.ok) {
+        changed += await advancePeriod(sub, charge.periodEnd, card!.id);
+        continue;
+      }
+      // Failed (or no usable card). The Service stays visible during the grace period.
+      const graceEnd = addTime(sub.currentPeriodEnd, { days: ctx.config.subscriptionGraceDays });
+      const unchanged = { id: sub.id, status: sub.status, nextChargeAt: sub.nextChargeAt };
+      if (now >= graceEnd) {
+        changed += await prisma.$transaction(async (tx) => {
+          const { count } = await tx.serviceSubscription.updateMany({ where: unchanged, data: { status: 'expired', endedAt: now, nextChargeAt: null } });
+          if (count) await archiveService(tx, sub.serviceId);
+          return count;
+        });
+      } else {
+        const { count } = await prisma.serviceSubscription.updateMany({
+          where: unchanged,
+          data: { status: 'past_due', nextChargeAt: addTime(now, { hours: ctx.config.subscriptionRetryHours }) },
+        });
+        changed += count;
+      }
+    }
+    return changed;
+  }
+
   return {
     chargeNextPeriod,
     advancePeriod,
     archiveService,
+    renewDue,
+
+    /** Admin deactivation of one Service: archived, live subscription canceled; paid Bookings still happen. */
+    async deactivateService(serviceId: string) {
+      const service = await prisma.service.findUnique({ where: { id: serviceId } });
+      if (!service) throw Errors.notFound();
+      await prisma.$transaction(async (tx) => {
+        await archiveService(tx, serviceId);
+        await cancelLive(tx, { serviceId });
+      });
+    },
+
+    /**
+     * Archives all of a Guide's Services and cancels their live subscriptions without renewal, in the
+     * caller's transaction (spec 0003 contract, used by user deactivation).
+     */
+    async archiveAllForGuide(tx: Prisma.TransactionClient, guideId: string): Promise<void> {
+      await tx.service.updateMany({ where: { guideId, status: { not: 'archived' } }, data: { status: 'archived', archivedAt: clock.now() } });
+      await cancelLive(tx, { service: { guideId } });
+    },
 
     /**
      * Publishes a draft or archived Service by paying the first month (spec 0002, "Subscriptions").

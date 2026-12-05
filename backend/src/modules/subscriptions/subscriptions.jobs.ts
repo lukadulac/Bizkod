@@ -1,7 +1,9 @@
 import type { Job } from '../../app-context.js';
+import { createSubscriptionsService } from './subscriptions.service.js';
 
-// Called by the job runner (src/jobs/runner.ts) in a fixed order. Return the number of rows changed.
-// Jobs must be idempotent: use conditional updates (updateMany ... where status = ...).
-
-/** Spec 0002, "Jobs": renewals, retries, expiry and cancellation at period end. No-op until ticket 11. */
-export const renewSubscriptions: Job = async (_ctx) => 0;
+/**
+ * Renewals, past-due retries, expiry after the grace period and cancellation at period end
+ * (spec 0002, "Subscriptions"). Conditional updates make a second run, or a run alongside a
+ * Guide's action, change nothing twice.
+ */
+export const renewSubscriptions: Job = (ctx) => createSubscriptionsService(ctx).renewDue();
