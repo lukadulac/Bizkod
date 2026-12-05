@@ -278,6 +278,23 @@ export function createBookingsService(ctx: AppContext) {
       return { currency: 'EUR', totalNetAmount: bookings.reduce((sum, b) => sum + b.netAmount, 0), bookings };
     },
 
+    /**
+     * Either participant reports that a completed meeting didn't happen, within NO_SHOW_REPORT_HOURS
+     * after the end: the booking becomes `no_show` (reviews blocked) and a report goes to the Admin.
+     */
+    async reportNoShow(id: string, viewer: Viewer, details?: string) {
+      const { booking, role } = await asParticipant(id, viewer);
+      if (booking.status !== 'completed') throw Errors.invalidState('Only a completed booking can be reported as a no-show.');
+      const now = clock.now();
+      if (now >= addTime(booking.slot.endsAt, { hours: config.noShowReportHours })) throw Errors.deadlinePassed('The time to report a no-show has passed.');
+      await prisma.$transaction(async (tx) => {
+        const { count } = await tx.booking.updateMany({ where: { id, status: 'completed' }, data: { status: 'no_show', noShowAt: now } });
+        if (count !== 1) throw Errors.invalidState('The booking changed; reload it and try again.');
+        await tx.report.create({ data: { reporterId: viewer.id, reason: 'no_show', details: details ?? null, targetBookingId: id, createdAt: now } });
+      });
+      return view(await load(id), role);
+    },
+
     async get(id: string, viewer: Viewer) {
       const booking = await load(id);
       return view(booking, roleIn(booking, viewer, { allowAdmin: true }));
