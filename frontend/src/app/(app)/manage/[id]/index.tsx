@@ -179,7 +179,7 @@ export default function ManageServiceScreen() {
       </View>
 
       {canPublish ? (
-        <View className="gap-3 rounded-card border border-border bg-card p-4">
+        <View className="gap-3 rounded-card bg-glass p-4 shadow-md shadow-ink/10">
           <Text variant="h3">
             {s.status === 'archived' ? t('manage.reactivateTitle') : t('manage.publishTitle')}
           </Text>
@@ -231,7 +231,7 @@ export default function ManageServiceScreen() {
       ) : null}
 
       {sub && !canPublish ? (
-        <View className="gap-3 rounded-card border border-border bg-card p-4">
+        <View className="gap-3 rounded-card bg-glass p-4 shadow-md shadow-ink/10">
           <View className="flex-row items-center justify-between">
             <Text variant="h3">{t('manage.subscription')}</Text>
             <Text className="font-display text-[16px]">
@@ -322,7 +322,7 @@ export default function ManageServiceScreen() {
         {s.status === 'paused' ? <Text variant="caption">{t('manage.pausedNote')}</Text> : null}
       </View>
 
-      <View className="flex-row items-center gap-3 rounded-card border border-border bg-card p-2.5">
+      <View className="flex-row items-center gap-3 rounded-card bg-glass p-2.5 shadow-md shadow-ink/10">
         <Photo
           url={s.coverPhoto?.thumbnailUrl}
           fallbackId={s.id}

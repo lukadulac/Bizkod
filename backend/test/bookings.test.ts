@@ -24,21 +24,32 @@ const reserve = (auth: string, body: Record<string, unknown>) => api().post('/ap
 
 describe('POST /api/bookings', () => {
   it('reserves a free Slot as pending, copies the price and charges nothing', async () => {
-    const { tourist, card, slot } = await setup({ priceAmount: 3333 });
+    const { tourist, card, slot } = await setup({ priceAmount: 3335 });
     const res = await reserve(tourist.auth, { slotId: slot.id, guestsCount: 3, touristPhone: '+491701234567', paymentMethodId: card.id }).expect(201);
     expect(res.body.booking).toMatchObject({
       status: 'pending',
       myRole: 'tourist',
-      unitPriceAmount: 3333,
-      totalAmount: 9999,
+      unitPriceAmount: 3335,
+      totalAmount: 3335, // one price per booking: 3 guests pay the same as 1
       contact: null,
       respondBy: '2030-03-05T09:00:00.000Z',
       paymentMethod: { id: card.id, last4: '4242' },
     });
     expect(res.body.booking.platformFeeAmount).toBeUndefined(); // the Tourist sees the total only
     const row = await prisma.booking.findUniqueOrThrow({ where: { id: res.body.booking.id } });
-    expect(row).toMatchObject({ commissionBps: 1000, platformFeeAmount: 1000 }); // 999.9 rounds half up
+    expect(row).toMatchObject({ commissionBps: 1000, platformFeeAmount: 334 }); // 333.5 rounds half up
     expect(await prisma.payment.count({ where: { purpose: 'booking' } })).toBe(0);
+  });
+
+  it("takes the phone from the Tourist's profile when none is sent, and refuses without one", async () => {
+    const { tourist, card, slot } = await setup();
+    const body = { slotId: slot.id, guestsCount: 1, paymentMethodId: card.id };
+    const missing = await reserve(tourist.auth, body).expect(400);
+    expect(missing.body.error.details.touristPhone).toBeDefined();
+
+    await prisma.profile.upsert({ where: { userId: tourist.user.id }, create: { userId: tourist.user.id, phone: '+381601234567' }, update: { phone: '+381601234567' } });
+    const res = await reserve(tourist.auth, body).expect(201);
+    expect((await prisma.booking.findUniqueOrThrow({ where: { id: res.body.booking.id } })).touristPhone).toBe('+381601234567');
   });
 
   it('caps respond_by at the slot start', async () => {

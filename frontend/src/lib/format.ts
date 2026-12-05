@@ -1,6 +1,8 @@
 // Display helpers. Money comes from the API as integer cents plus a currency code; times as ISO
 // strings in UTC, shown in the City's time zone when we know it.
 
+import i18n from '@/i18n';
+
 export function formatMoney(cents: number, currency = 'EUR') {
   const whole = cents % 100 === 0;
   return new Intl.NumberFormat('en-IE', {
@@ -49,12 +51,21 @@ export function formatDuration(minutes: number) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** "in 5 h", "in 2 days" for deadlines such as respondBy. */
+/**
+ * "in 5 hours", "2 days ago" for deadlines such as respondBy. Built from i18n strings: Hermes on
+ * iOS has no Intl.RelativeTimeFormat.
+ */
 export function formatRelative(iso: string, now = Date.now()) {
   const diff = new Date(iso).getTime() - now;
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-  if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), 'minute');
-  if (abs < 86_400_000) return rtf.format(Math.round(diff / 3_600_000), 'hour');
-  return rtf.format(Math.round(diff / 86_400_000), 'day');
+  const [unit, size] =
+    abs < 3_600_000
+      ? (['minute', 60_000] as const)
+      : abs < 86_400_000
+        ? (['hour', 3_600_000] as const)
+        : (['day', 86_400_000] as const);
+  const count = Math.round(abs / size);
+  if (count === 0) return i18n.t('time.now');
+  const amount = i18n.t(`time.${unit}`, { count });
+  return i18n.t(diff > 0 ? 'time.future' : 'time.past', { amount });
 }

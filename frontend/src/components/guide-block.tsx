@@ -18,7 +18,7 @@ export function GuideBlock({ guide, label }: { guide: UserBlock; label?: string 
     <Pressable
       role="link"
       onPress={() => router.push({ pathname: '/guides/[id]', params: { id: guide.id } })}
-      className="flex-row items-center gap-[14px] rounded-card border border-border bg-card p-[14px] active:opacity-90"
+      className="flex-row items-center gap-[14px] rounded-card bg-glass p-[14px] shadow-md shadow-ink/10 active:opacity-90"
     >
       {guide.avatar ? (
         <Photo

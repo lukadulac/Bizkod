@@ -69,7 +69,10 @@ export default function CardsScreen() {
       ) : (
         <View className="gap-2.5">
           {cards.data?.map((c) => (
-            <View key={c.id} className="gap-3 rounded-card border border-border bg-card p-[14px]">
+            <View
+              key={c.id}
+              className="gap-3 rounded-card bg-glass p-[14px] shadow-md shadow-ink/10"
+            >
               <View className="flex-row items-center gap-3">
                 <IconTile icon={CreditCard} />
                 <View className="flex-1">

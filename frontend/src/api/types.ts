@@ -22,6 +22,8 @@ export interface RegisterInput {
   firstName: string;
   lastName: string;
   role: 'tourist' | 'guide';
+  /** E.164. Required for Tourists, optional for Hosts. */
+  phone?: string;
 }
 
 /** The backend's error body: `{ error: { code, message, details? } }`. */

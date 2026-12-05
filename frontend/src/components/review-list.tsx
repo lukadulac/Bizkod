@@ -25,7 +25,10 @@ export function ReviewList({
       {reviews.map((r) => {
         const review = r as AnyReview;
         return (
-          <View key={r.id} className="gap-2.5 rounded-button border border-border bg-card p-[14px]">
+          <View
+            key={r.id}
+            className="gap-2.5 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10"
+          >
             <View className="flex-row items-center gap-3">
               {r.author.avatar ? (
                 <Photo

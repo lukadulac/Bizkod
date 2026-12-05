@@ -1,12 +1,13 @@
 import { RequestContext } from '@mastra/core/request-context';
 import type { AppContext } from '../../app-context.js';
 import { Errors } from '../../lib/errors.js';
-import { CITY_KEY, TODAY_KEY, createAssistantAgent } from './assistant.agent.js';
+import { loadUserContext } from './assistant.context.js';
+import { CITY_KEY, TODAY_KEY, USER_KEY, createAssistantAgent } from './assistant.agent.js';
 import type { ChatInput } from './assistant.schemas.js';
 import { STATE_KEY, type AssistantRequestState } from './assistant.tools.js';
 
-/** Tool calls plus the final answer in one reply. Enough for find city → categories → search → show. */
-const MAX_STEPS = 8;
+/** Tool calls plus the final answer in one reply: find city → categories → search → hosts → details → show. */
+const MAX_STEPS = 10;
 
 export function createAssistantService(ctx: AppContext) {
   const { prisma, clock, config } = ctx;
@@ -15,14 +16,22 @@ export function createAssistantService(ctx: AppContext) {
 
   return {
     /** One assistant reply to the conversation so far (spec 0004). */
-    async chat(input: ChatInput) {
+    async chat(userId: string, input: ChatInput) {
       if (!config.anthropicApiKey) throw Errors.assistantUnavailable();
       agent ??= createAssistantAgent(ctx);
 
-      const requestState: AssistantRequestState = { seen: new Map(), shown: [] };
+      const user = await loadUserContext(ctx, userId, input.location);
+      const requestState: AssistantRequestState = {
+        userId,
+        favoriteCategoryIds: user.favoriteCategoryIds,
+        seen: new Map(),
+        shown: [],
+        profileUpdated: false,
+      };
       const requestContext = new RequestContext();
       requestContext.set(STATE_KEY, requestState);
       requestContext.set(TODAY_KEY, clock.now().toISOString().slice(0, 10));
+      requestContext.set(USER_KEY, user.summary);
       if (input.cityId) {
         const city = await prisma.city.findFirst({ where: { id: input.cityId, status: 'approved' }, include: { country: true } });
         if (city) requestContext.set(CITY_KEY, { id: city.id, name: city.name, country: city.country.name });
@@ -46,6 +55,8 @@ export function createAssistantService(ctx: AppContext) {
       return {
         message: { role: 'assistant' as const, content: text || 'Sorry, I could not come up with an answer. Could you rephrase?' },
         services,
+        /** The assistant saved the user's favorite categories: the app refreshes the profile. */
+        profileUpdated: requestState.profileUpdated,
       };
     },
   };

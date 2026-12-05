@@ -4,12 +4,17 @@ import { loadConfig } from '../config/env.js';
 import type { Role } from '../generated/prisma/enums.js';
 import { createPrismaClient } from '../lib/prisma.js';
 import { hashPassword } from '../modules/auth/password.js';
+import { createStorage } from '../providers/storage.js';
+import { seedDemoCatalog } from './seed-demo-catalog.js';
+import { createDemoPhotos, type DemoPhotos } from './seed-demo-photos.js';
 import { MONTHLY_PLAN } from './seed-data.js';
 import { seedReferenceData } from './seed-reference.js';
 
 // Idempotent seed:
 // - always: Admin from env variables (ADR 0003) and reference data (countries, cities, categories, plan);
-// - outside production: a demo Tourist and Guide with profiles, saved cards and one active Service.
+// - outside production: a demo Tourist and Guide with profiles, saved cards and one active Service,
+//   plus a demo catalogue (seed-demo-catalog.ts): more Hosts and Tourists and fourteen more Services,
+//   and stock photos for all of them (seed-demo-photos.ts, originals in backend/seed-images).
 const SeedEnv = z.object({
   ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
   ADMIN_PASSWORD: z.string().min(8),
@@ -72,7 +77,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const DEMO_SLOT_COUNT = 7;
 
 /** Profiles, saved cards and one active Service with slots for the next 7 days. Not for production. */
-async function seedDemoMarketplace(touristId: string, guideId: string) {
+async function seedDemoMarketplace(touristId: string, guideId: string, photos: DemoPhotos) {
   const spain = await prisma.country.findUniqueOrThrow({ where: { code: 'ES' } });
   const germany = await prisma.country.findUniqueOrThrow({ where: { code: 'DE' } });
   const barcelona = await prisma.city.findUniqueOrThrow({
@@ -83,7 +88,7 @@ async function seedDemoMarketplace(touristId: string, guideId: string) {
     where: { slug: { in: ['food-drink', 'nightlife', 'solo-friendly'] } },
   });
 
-  const touristProfile = { bio: 'Backpacking through Spain, love food markets.', homeCountryId: germany.id, languages: ['en', 'de'] };
+  const touristProfile = { bio: 'Backpacking through Spain, love food markets.', homeCountryId: germany.id, languages: ['en', 'de'], phone: '+491701234567' };
   await prisma.profile.upsert({ where: { userId: touristId }, create: { userId: touristId, ...touristProfile }, update: touristProfile });
 
   const guideProfile = {
@@ -96,6 +101,8 @@ async function seedDemoMarketplace(touristId: string, guideId: string) {
     contactHours: '10-22 every day',
   };
   await prisma.profile.upsert({ where: { userId: guideId }, create: { userId: guideId, ...guideProfile }, update: guideProfile });
+  await photos.avatar(touristId, 'ana');
+  await photos.avatar(guideId, 'marko');
 
   // Demo provider tokens (ADR 0005). Card numbers are never stored.
   await prisma.paymentMethod.upsert({
@@ -149,6 +156,7 @@ async function seedDemoMarketplace(touristId: string, guideId: string) {
     },
     update: {},
   });
+  await photos.servicePhotos(DEMO_IDS.service, guideId, ['tapas-gracia-1', 'tapas-gracia-2', 'tapas-gracia-3']);
 
   const periodEnd = new Date(now);
   periodEnd.setUTCMonth(periodEnd.getUTCMonth() + plan.intervalMonths);
@@ -226,7 +234,7 @@ async function seedDemoActivity(touristId: string, guideId: string, spainId: str
 
   const service = await prisma.service.findUniqueOrThrow({ where: { id: DEMO_IDS.service } });
   const booking = (id: string, slotId: string, guests: number) => {
-    const totalAmount = service.priceAmount * guests;
+    const totalAmount = service.priceAmount; // one price per booking, any number of guests
     return {
       id,
       serviceId: service.id,
@@ -306,9 +314,12 @@ async function main() {
   await seedReferenceData(prisma);
 
   if (config.nodeEnv !== 'production') {
-    const touristId = await upsertUser({ email: 'turista@demo.local', password: 'Demo12345!', role: 'tourist', firstName: 'Ana', lastName: 'Turistić' });
-    const guideId = await upsertUser({ email: 'domacin@demo.local', password: 'Demo12345!', role: 'guide', firstName: 'Marko', lastName: 'Domaćinović' });
-    await seedDemoMarketplace(touristId, guideId);
+    const password = 'Demo12345!';
+    const touristId = await upsertUser({ email: 'turista@demo.local', password, role: 'tourist', firstName: 'Ana', lastName: 'Turistić' });
+    const guideId = await upsertUser({ email: 'domacin@demo.local', password, role: 'guide', firstName: 'Marko', lastName: 'Domaćinović' });
+    const photos = createDemoPhotos(prisma, createStorage(config));
+    await seedDemoMarketplace(touristId, guideId, photos);
+    await seedDemoCatalog(prisma, config, upsertUser, password, photos);
   }
 }
 

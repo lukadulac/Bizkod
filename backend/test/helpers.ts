@@ -117,6 +117,7 @@ export const validTourist = {
   firstName: 'Ana',
   lastName: 'Anić',
   role: 'tourist',
+  phone: '+381601234567',
 } as const;
 
 export const validGuide = {

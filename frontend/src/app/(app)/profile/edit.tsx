@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Camera, ChevronLeft, Clock, MessageCircle, Phone, Search } from 'lucide-react-native';
+import { Camera, ChevronLeft, Clock, Phone, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -10,6 +10,7 @@ import { locationsApi, profilesApi, qk } from '@/api/marketplace';
 import type { ImageRef, OwnProfile } from '@/api/marketplace-types';
 import { Chip } from '@/components/chip';
 import { FormMessage } from '@/components/form-message';
+import { ViberIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { GlassIconButton } from '@/components/glass-icon-button';
 import { HeaderBar } from '@/components/hero-header';
 import { InitialsAvatar } from '@/components/initials-avatar';
@@ -83,7 +84,13 @@ function EditProfileForm({ profile: p }: { profile: OwnProfile }) {
 
   function submit() {
     const normalized = phone.replace(/[\s()-]/g, '');
-    const phoneError = normalized && !isE164(normalized) ? t('form.invalidPhone') : undefined;
+    // Tourists must keep a number; Hosts need one only to publish.
+    const phoneError =
+      !normalized && !isGuide
+        ? t('form.required')
+        : normalized && !isE164(normalized)
+          ? t('form.invalidPhone')
+          : undefined;
     setErrors({ phone: phoneError });
     setMessage(null);
     if (phoneError) return;
@@ -248,7 +255,7 @@ function EditProfileForm({ profile: p }: { profile: OwnProfile }) {
           <>
             <ListGroup>
               <ListRow
-                icon={MessageCircle}
+                leading={<WhatsAppIcon />}
                 label="WhatsApp"
                 description={t('profileEdit.whatsapp')}
                 trailing={
@@ -256,7 +263,7 @@ function EditProfileForm({ profile: p }: { profile: OwnProfile }) {
                 }
               />
               <ListRow
-                icon={MessageCircle}
+                leading={<ViberIcon />}
                 label="Viber"
                 description={t('profileEdit.viber')}
                 trailing={<Switch checked={viber} onCheckedChange={setViber} aria-label="Viber" />}

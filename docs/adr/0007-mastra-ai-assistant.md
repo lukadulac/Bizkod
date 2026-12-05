@@ -6,7 +6,7 @@
 The trip assistant (spec 0004) needs a language model that can call our own code: search Services, look up Cities and Categories, and pick which Services to show. Writing the tool-calling loop by hand (send, run the tools it asks for, send the results back, repeat) is work we don't need to own in a hackathon. The backend is Express + TypeScript (ADR 0001).
 
 ## Decision
-- **Mastra** (`@mastra/core`) runs the agent inside the existing Express backend. We use only the library: one `Agent` with five tools made with `createTool` and zod schemas. No Mastra server, CLI, memory or storage.
+- **Mastra** (`@mastra/core`) runs the agent inside the existing Express backend. We use only the library: one `Agent` with seven tools made with `createTool` and zod schemas (spec 0004 lists them). No Mastra server, CLI, memory or storage.
 - **Model:** Anthropic Claude through Mastra's model router, default `anthropic/claude-haiku-5-5` (fast and cheap for chat), changeable with `ASSISTANT_MODEL`.
 - **The key comes from our config.** `ANTHROPIC_API_KEY` is validated in `config/env.ts` and passed to the model explicitly, like every other setting. It lives only in `backend/.env`; the app never sees it.
 - **Tools reuse the module services** (`locations`, `discovery`, `services`) with the same `AppContext`, so the Assistant sees exactly what the public API returns and no business rule is duplicated.

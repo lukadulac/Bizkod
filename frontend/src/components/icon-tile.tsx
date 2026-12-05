@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
 
-/** 38 px soft-green square with an icon, used in list rows, cards and the role picker. */
+/** A row's leading icon, bare (no tile behind it), in a 38 px tall slot so rows keep their height. */
 export function IconTile({
   icon,
   className,
@@ -15,14 +15,8 @@ export function IconTile({
   iconClassName?: string;
 }) {
   return (
-    <View
-      aria-hidden
-      className={cn(
-        'h-[38px] w-[38px] items-center justify-center rounded-tile bg-secondary',
-        className,
-      )}
-    >
-      <Icon as={icon} size={18} className={cn('text-secondary-foreground', iconClassName)} />
+    <View aria-hidden className={cn('h-[38px] w-6 items-center justify-center', className)}>
+      <Icon as={icon} size={20} className={cn('text-primary', iconClassName)} />
     </View>
   );
 }

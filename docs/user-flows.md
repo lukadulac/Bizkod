@@ -36,16 +36,16 @@ One account has one role (ADR 0003). An account is never deleted, only deactivat
    - A proposed city waits for **admin approval**. Until then, services in it can be saved as drafts but not published.
 2. **Describe the service:**
    - title and description;
-   - **categories**: one or more themes (food & drink, nightlife, culture & history, adrenaline & outdoors, nature, art & crafts, home visit, sports, photo walk, hidden gems) and optional audience tags (solo-friendly, family-friendly, LGBTQ+ friendly, wheelchair accessible, pet-friendly);
-   - **price per person** in EUR, duration, maximum number of guests;
+   - **categories**: one or more themes (food & drink, nightlife, culture & history, adrenaline & outdoors, nature, art & crafts, home visit, sports, photo walk, hidden gems) and optional audience tags (solo-friendly, family-friendly, wheelchair accessible, pet-friendly);
+   - **price per booking** in EUR (the same for any number of guests), duration, maximum number of guests;
    - **meeting point** set on the map (this is where the service appears on the map);
    - up to **10 photos**.
 3. The service is saved as a **draft**. It is not visible to tourists yet.
 
 ## 3. Guide: add available time slots
 
-1. The guide adds slots with a date, start time and end time, e.g. "Sat 14 Dec, 18:00–21:00".
-2. Shortcut: **repeat weekly for N weeks** creates many slots at once.
+1. The guide picks a date and **one or more start times** on it, e.g. "Sat 14 Dec, 10:00 and 18:00"; each slot lasts the service's duration.
+2. Shortcut: **repeat weekly for N weeks** repeats every chosen time.
 3. Rules the app enforces:
    - a slot can't be in the past, and must end after it starts;
    - a guide can't have two overlapping slots, even in different services (one person, one place at a time);
@@ -83,9 +83,9 @@ Two separate searches:
 
 ## 6. Tourist: reserve a slot
 
-1. The tourist picks a free slot (starting at least 2 hours from now) and the number of guests (up to the maximum).
+1. The tourist picks a **date**, then one of that day's free times (starting at least 2 hours from now), and the number of guests (up to the maximum).
 2. The tourist enters their **phone number** (stored on this booking only) and picks a saved card.
-3. The app shows the total: **price per person × guests**.
+3. The app shows the total: the **price per booking**; the number of guests doesn't change it.
 4. The tourist taps **Reserve**. Nothing is charged yet.
 5. The booking is **pending** and the slot is held for this tourist.
 

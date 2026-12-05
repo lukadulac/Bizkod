@@ -58,6 +58,7 @@ New shared pieces next to the existing ones (`Mailer`, `AppError`):
 - Public view (`GET /users/:id/profile`): name, photo, bio, languages, home country, rating average and count, and for Guides their active Services. **Never** phone, WhatsApp/Viber flags or contact hours.
 - A Guide's contact is **complete** when `phone` is set and at least one of `has_whatsapp` / `has_viber` is true. Publishing a Service requires a complete contact.
 - Phone numbers are validated as E.164 (`+` and 7–15 digits).
+- A **Tourist always has a phone number**: it is required at sign-up and can be changed but not removed (`phone: null` is a 400). The app prefills it on every reservation.
 - Replacing the avatar deletes the old file.
 
 ### Files
@@ -72,7 +73,7 @@ Rules in ADR 0006. Limits: 5 MB per upload, JPEG/PNG/WebP/HEIC only, 1 avatar, 1
 |---|---|
 | `title` | 5–120 chars |
 | `description` | 20–5000 chars |
-| `priceAmount` | Cents **per person**, €1–€1000 (100–100000) |
+| `priceAmount` | Cents **per Booking** (the same for any number of guests), €1–€1000 (100–100000) |
 | `durationMinutes` | 15–1440 |
 | `maxGuests` | 1–50 |
 | `categoryIds` | 1–5 categories, at least one with `kind = theme` |
@@ -103,7 +104,7 @@ Rules in ADR 0006. Limits: 5 MB per upload, JPEG/PNG/WebP/HEIC only, 1 avatar, 1
 
 ### Slots
 
-- `POST /services/:id/slots` with `startsAt` and optional `repeatWeeks` (1–12). `endsAt = startsAt + durationMinutes`. One request can create up to 12 slots; it fails as a whole if any one overlaps.
+- `POST /services/:id/slots` with `startsAt` (one start, or an array of 1–24 distinct starts, e.g. several times on one day) and optional `repeatWeeks` (1–12), applied to each start. `endsAt = startsAt + durationMinutes`. The request fails as a whole if any Slot overlaps another (including one from the same request).
 - Rules: `startsAt` in the future; Service not archived; at most 200 future Slots per Service.
 - **Overlap:** a Guide can't have two live Slots that overlap in time, across all their Services. Enforced by the database (exclusion constraint); the API maps it to `409 SLOT_OVERLAP`.
 - **Remove** `DELETE /slots/:id`: refused with `409 SLOT_HAS_BOOKING` if a Booking in `pending`, `payment_failed` or `paid` points to it. Otherwise `removed_at` is set; the row stays.
@@ -111,11 +112,11 @@ Rules in ADR 0006. Limits: 5 MB per upload, JPEG/PNG/WebP/HEIC only, 1 avatar, 1
 
 ### Bookings
 
-**Reserve** `POST /bookings` (Tourist): `slotId`, `guestsCount`, `touristPhone`, `paymentMethodId`.
+**Reserve** `POST /bookings` (Tourist): `slotId`, `guestsCount`, `paymentMethodId`, optional `touristPhone` (defaults to the phone on the Tourist's profile; the app doesn't ask for it).
 - The Slot is free, its Service is `active`, the Guide isn't deactivated.
-- `1 ≤ guestsCount ≤ maxGuests`. `touristPhone` is E.164.
+- `1 ≤ guestsCount ≤ maxGuests`. `touristPhone` is E.164; without one and with no phone on the profile the reservation is a 400.
 - The card belongs to the Tourist, isn't detached and isn't expired.
-- The price is copied: `unit_price_amount = price_amount`, `total_amount = unit × guests`, `commission_bps = COMMISSION_BPS` (1000), `platform_fee_amount = round(total × bps / 10000)` (half up).
+- The price is copied: `unit_price_amount = price_amount`, `total_amount = unit` (the number of guests doesn't change the price), `commission_bps = COMMISSION_BPS` (1000), `platform_fee_amount = round(total × bps / 10000)` (half up).
 - `respond_by = min(now + 24 h, slot start)`. Status `pending`. **Nothing is charged yet.**
 - Two Tourists reserving the same Slot at once: the database's partial unique index lets one through; the other gets `409 SLOT_TAKEN`.
 
@@ -296,7 +297,7 @@ A resource the caller may not see returns **404, not 403**, so ids of other peop
 ### Privacy and data
 
 - Contact data (Guide phone and messengers, Tourist phone) appears only in the `contact` block of a paid booking, to its two participants, for a limited time.
-- Tourist phone numbers are stored per booking, not on the profile.
+- The phone a Tourist reserves with is stored per booking (`tourist_phone`); the profile keeps their current number, private, to prefill the next reservation.
 - Photos are stripped of EXIF/GPS before storage.
 - No card data is stored; no contact data or tokens in logs.
 - Users and history rows are never deleted; GDPR erasure would anonymize the user row (name, email, phone, avatar) and keep the history. That is the next step after this spec.
@@ -343,4 +344,4 @@ Everything in this spec is built (tickets 01–20 in `.scratch/marketplace-backe
 ## Further Notes
 
 - **Decisions made while writing this spec** (not discussed in detail, easy to change): the 2-hour minimum lead time for reservations; contacts stay visible for 14 days after the meeting; the Tourist can see guide reviews about themselves; a Service's city is fixed once it leaves draft; admins choose whether a no-show is refunded.
-- Prices are per person only (decision 2026-12-05); `services` has no pricing-mode column. Adding per-group pricing later is one enum column and a change to the total formula and its CHECK constraint.
+- Prices are per Booking only (decision 2026-12-05, replacing the earlier per-person rule): `total_amount = unit_price_amount`, whatever `guests_count` is. `services` has no pricing-mode column; adding per-person pricing back is one enum column and a change to the total formula and its CHECK constraint.

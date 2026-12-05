@@ -12,20 +12,24 @@ import { cn } from '@/lib/utils';
  */
 function Glows() {
   return (
-    <Svg pointerEvents="none" style={{ position: 'absolute', inset: 0 }} width="100%" height="100%">
-      <Defs>
-        <RadialGradient id="glow-sage" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={THEME.sage} stopOpacity={0.75} />
-          <Stop offset="1" stopColor={THEME.sage} stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient id="glow-sand" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={THEME.accent} stopOpacity={0.35} />
-          <Stop offset="1" stopColor={THEME.accent} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx="88%" cy="0" r="170" fill="url(#glow-sage)" />
-      <Circle cx="10%" cy="100%" r="140" fill="url(#glow-sand)" />
-    </Svg>
+    // The wrapper pins the glows to the header's edges; Svg ignores `inset` on iOS and would sit
+    // inside the padding, showing a hard edge.
+    <View pointerEvents="none" className="absolute bottom-0 left-0 right-0 top-0">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id="glow-sage" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={THEME.sage} stopOpacity={0.75} />
+            <Stop offset="1" stopColor={THEME.sage} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="glow-sand" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={THEME.accent} stopOpacity={0.35} />
+            <Stop offset="1" stopColor={THEME.accent} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="88%" cy="0" r="170" fill="url(#glow-sage)" />
+        <Circle cx="10%" cy="100%" r="140" fill="url(#glow-sand)" />
+      </Svg>
+    </View>
   );
 }
 

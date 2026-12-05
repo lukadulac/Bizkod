@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-/** A titled group of rows in one white card with hairline dividers (Settings, Edit account). */
+/** A titled group of rows in one glass card with hairline dividers (Settings, Edit account). */
 export function ListGroup({
   title,
   children,
@@ -25,13 +25,16 @@ export function ListGroup({
           {title}
         </Text>
       ) : null}
-      <View className="overflow-hidden rounded-card border border-border bg-card">
-        {rows.map((row, index) => (
-          <Fragment key={index}>
-            {index > 0 ? <View aria-hidden className="ml-[66px] h-px bg-muted" /> : null}
-            {row}
-          </Fragment>
-        ))}
+      {/* The shadow sits outside the clipping view: iOS drops shadows on overflow-hidden views. */}
+      <View className="rounded-card bg-glass shadow-md shadow-ink/10">
+        <View className="overflow-hidden rounded-card">
+          {rows.map((row, index) => (
+            <Fragment key={index}>
+              {index > 0 ? <View aria-hidden className="ml-[52px] h-px bg-muted" /> : null}
+              {row}
+            </Fragment>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -39,6 +42,8 @@ export function ListGroup({
 
 type ListRowProps = {
   icon?: LucideIcon;
+  /** Replaces the icon with any element, e.g. a brand logo. */
+  leading?: ReactNode;
   label: string;
   description?: string;
   /** Short value on the right, e.g. the current email. */
@@ -49,9 +54,10 @@ type ListRowProps = {
   destructive?: boolean;
 };
 
-/** One row: icon tile, label (and description), then a value with a chevron, or a custom control. */
+/** One row: icon, label (and description), then a value with a chevron, or a custom control. */
 export function ListRow({
   icon,
+  leading,
   label,
   description,
   value,
@@ -61,12 +67,10 @@ export function ListRow({
 }: ListRowProps) {
   const content = (
     <>
-      {icon ? (
-        <IconTile
-          icon={icon}
-          className={destructive ? 'bg-destructive/10' : undefined}
-          iconClassName={destructive ? 'text-destructive' : undefined}
-        />
+      {leading ? (
+        <View className="h-[38px] w-6 items-center justify-center">{leading}</View>
+      ) : icon ? (
+        <IconTile icon={icon} iconClassName={destructive ? 'text-destructive' : undefined} />
       ) : null}
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className={cn('font-sans-semibold text-[15px]', destructive && 'text-destructive')}>

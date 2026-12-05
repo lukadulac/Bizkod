@@ -1,10 +1,20 @@
 import type { AppContext } from '../../app-context.js';
-import type { File } from '../../generated/prisma/client.js';
+import type { File, Prisma } from '../../generated/prisma/client.js';
 import { Errors } from '../../lib/errors.js';
 import { createFilesService, imageView } from '../files/files.service.js';
-import { SERVICE_CARD_INCLUDE, serviceCard } from '../services/service-view.js';
+import { SERVICE_CARD_INCLUDE, categoryView, serviceCard } from '../services/service-view.js';
 import { missingContact, ratingView } from './profile-view.js';
 import type { UpdateProfileInput } from './profiles.schemas.js';
+
+/** Replaces the user's favorite categories, keeping the order given (it's the display order). */
+export async function replaceFavoriteCategories(tx: Prisma.TransactionClient, userId: string, categoryIds: string[]) {
+  await tx.favoriteCategory.deleteMany({ where: { userId } });
+  const base = Date.now();
+  // createdAt keeps the order: the first id is the most important.
+  await tx.favoriteCategory.createMany({
+    data: categoryIds.map((categoryId, i) => ({ userId, categoryId, createdAt: new Date(base + i) })),
+  });
+}
 
 export function createProfilesService(ctx: AppContext) {
   const { prisma } = ctx;
@@ -13,7 +23,10 @@ export function createProfilesService(ctx: AppContext) {
   async function ownView(userId: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      include: { profile: { include: { avatar: true, homeCountry: true } } },
+      include: {
+        profile: { include: { avatar: true, homeCountry: true } },
+        favoriteCategories: { include: { category: true }, orderBy: { createdAt: 'asc' } },
+      },
     });
     if (!user || user.deactivatedAt) throw Errors.notFound();
     const p = user.profile;
@@ -32,6 +45,8 @@ export function createProfilesService(ctx: AppContext) {
       hasViber: p?.hasViber ?? false,
       contactHours: p?.contactHours ?? null,
       rating: ratingView(p?.ratingSum ?? 0, p?.ratingCount ?? 0),
+      /** Categories the user likes; the app lists them first. Active ones only. */
+      favoriteCategories: user.favoriteCategories.filter((f) => f.category.isActive).map((f) => categoryView(f.category)),
       ...(user.role === 'guide' && { contactComplete: missingContact(p).length === 0, missingContact: missingContact(p) }),
     };
   }
@@ -44,10 +59,20 @@ export function createProfilesService(ctx: AppContext) {
       if (input.homeCountryId && !(await prisma.country.findUnique({ where: { id: input.homeCountryId } }))) {
         throw Errors.validation({ homeCountryId: ['Unknown country.'] });
       }
-      const { avatarFileId, ...fields } = input;
+      // A Tourist always has a phone number: it can be changed, not removed.
+      if (input.phone === null) {
+        const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { role: true } });
+        if (user.role === 'tourist') throw Errors.validation({ phone: ['A tourist needs a phone number.'] });
+      }
+      if (input.favoriteCategoryIds?.length) {
+        const known = await prisma.category.count({ where: { id: { in: input.favoriteCategoryIds }, isActive: true } });
+        if (known !== input.favoriteCategoryIds.length) throw Errors.validation({ favoriteCategoryIds: ['Unknown category.'] });
+      }
+      const { avatarFileId, favoriteCategoryIds, ...fields } = input;
       const removed: File[] = await prisma.$transaction(async (tx) => {
         const current = await tx.profile.findUnique({ where: { userId } });
         await tx.profile.upsert({ where: { userId }, create: { userId, ...fields }, update: fields });
+        if (favoriteCategoryIds) await replaceFavoriteCategories(tx, userId, favoriteCategoryIds);
         if (avatarFileId === undefined || avatarFileId === current?.avatarFileId) return [];
 
         if (avatarFileId) await files.attachFiles(tx, { ownerId: userId, fileIds: [avatarFileId], purpose: 'avatar' });

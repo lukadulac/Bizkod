@@ -1,8 +1,9 @@
-import { Clock, MessageCircle, Phone } from 'lucide-react-native';
+import { Clock, Phone } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
 
 import type { BookingContact } from '@/api/marketplace-types';
+import { BRAND, ViberIcon, WhatsAppIcon } from '@/components/brand-icons';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -45,20 +46,20 @@ export function ContactCard({ contact, name }: { contact: BookingContact; name: 
           {whatsapp ? (
             <Button
               size="sm"
-              className="border border-white/30 bg-white/15"
+              style={{ backgroundColor: BRAND.whatsapp }}
               onPress={() => void Linking.openURL(`https://wa.me/${digits(phone)}`)}
             >
-              <Icon as={MessageCircle} size={16} className="text-primary-foreground" />
+              <WhatsAppIcon size={17} bare />
               <Text className="text-primary-foreground">WhatsApp</Text>
             </Button>
           ) : null}
           {viber ? (
             <Button
               size="sm"
-              className="border border-white/30 bg-white/15"
+              style={{ backgroundColor: BRAND.viber }}
               onPress={() => void Linking.openURL(`viber://chat?number=%2B${digits(phone)}`)}
             >
-              <Icon as={MessageCircle} size={16} className="text-primary-foreground" />
+              <ViberIcon size={17} bare />
               <Text className="text-primary-foreground">Viber</Text>
             </Button>
           ) : null}

@@ -8,6 +8,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { locationsApi, qk, servicesApi } from '@/api/marketplace';
 import { Chip } from '@/components/chip';
 import { GlassSurface } from '@/components/glass';
+import { BrandLogo } from '@/components/brand-logo';
 import { HeaderBar } from '@/components/hero-header';
 import { InitialsAvatar } from '@/components/initials-avatar';
 import { Photo } from '@/components/photo';
@@ -63,6 +64,7 @@ export default function ExploreScreen() {
       contentClassName="px-0"
       header={
         <>
+          <BrandLogo height={26} />
           <HeaderBar
             title={
               <Text className="text-[14px] text-primary-foreground/80">
@@ -155,7 +157,7 @@ export default function ExploreScreen() {
                     key={g.id}
                     role="link"
                     onPress={() => router.push({ pathname: '/guides/[id]', params: { id: g.id } })}
-                    className="w-[150px] gap-2 rounded-button border border-border bg-card p-3 active:opacity-90"
+                    className="w-[150px] gap-2 rounded-button bg-glass p-3 shadow-md shadow-ink/10 active:opacity-90"
                   >
                     {g.avatar ? (
                       <Photo

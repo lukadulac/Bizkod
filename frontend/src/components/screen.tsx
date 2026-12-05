@@ -1,8 +1,11 @@
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import { Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageGlows } from '@/components/frost';
 import { HeroHeader } from '@/components/hero-header';
+import { FLOATING_BAR_SPACE, FloatingTabBarContext } from '@/components/floating-tab-bar';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
 import { Text } from '@/components/ui/text';
 import { THEME } from '@/lib/theme';
@@ -23,7 +26,8 @@ type ScreenProps = {
 };
 
 /**
- * Standard screen: green header that scrolls with the content, cream page, optional refresh.
+ * Standard screen: green header pinned at the top while the content scrolls under it, a grey page with soft glows behind
+ * its glass cards, optional refresh.
  *
  * Inside the native tab bar the bottom safe-area inset already includes the (Liquid Glass) bar, so
  * content scrolls under it and stays reachable. The ScrollView is the screen's root so the native
@@ -41,14 +45,19 @@ export function Screen({
   const insets = useSafeAreaInsets();
   // iOS native tabs inset the first scroll view for the status bar and the tab bar themselves;
   // Android native tabs wrap the screen in a bottom safe area. Only the web bar needs manual room.
-  const nativeTabs = withTabBar && Platform.OS !== 'web';
-  const bottom = footer ? 24 : withTabBar ? (nativeTabs ? 32 : TAB_BAR_SPACE) : insets.bottom + 32;
+  // The Tourist floating bar is drawn by us on every platform: it needs manual room too.
+  const floating = useContext(FloatingTabBarContext);
+  const nativeTabs = withTabBar && Platform.OS !== 'web' && !floating;
+  const barSpace = floating ? FLOATING_BAR_SPACE : TAB_BAR_SPACE;
+  const bottom = footer ? 24 : withTabBar ? (nativeTabs ? 32 : barSpace) : insets.bottom + 32;
   const headerTopInset = !(nativeTabs && Platform.OS === 'ios');
 
   const scroll = (
     <ScrollView
       className="flex-1 bg-background"
       keyboardShouldPersistTaps="handled"
+      // The green header (child 1, after the filler) stays pinned at the top while content scrolls.
+      stickyHeaderIndices={[1]}
       contentContainerStyle={{ paddingBottom: bottom }}
       refreshControl={
         onRefresh ? (
@@ -70,7 +79,10 @@ export function Screen({
       <HeroHeader className="pb-6" topInset={headerTopInset}>
         {header}
       </HeroHeader>
-      <View className={cn('gap-6 px-5 pt-5', contentClassName)}>{children}</View>
+      <View className={cn('gap-6 px-5 pt-5', contentClassName)}>
+        <PageGlows />
+        {children}
+      </View>
     </ScrollView>
   );
 

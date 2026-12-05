@@ -46,6 +46,7 @@ model User {
   reviewsWritten      Review[]             @relation("ReviewAuthor")
   reviewsReceived     Review[]             @relation("ReviewSubject")
   favorites           Favorite[]
+  favoriteCategories  FavoriteCategory[]
   citiesProposed      City[]               @relation("CityProposedBy")
   citiesReviewed      City[]               @relation("CityReviewedBy")
   reportsFiled        Report[]             @relation("ReportReporter")
@@ -268,11 +269,14 @@ model Category {
   kind      CategoryKind
   /// Icon name used by the app, e.g. "utensils".
   icon      String?
+  /// Brand colour for chips and map markers, "#RRGGBB" (uppercase hex).
+  color     String?
   sortOrder Int          @default(0) @map("sort_order")
   isActive  Boolean      @default(true) @map("is_active")
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   services ServiceCategory[]
+  favoredBy FavoriteCategory[]
 
   @@map("categories")
 }
@@ -290,7 +294,7 @@ model Profile {
   homeCountryId String?  @map("home_country_id") @db.Uuid
   /// ISO 639-1 codes, e.g. {en,es}.
   languages     String[] @default([])
-  /// Guide contact phone in E.164 format, e.g. "+34600111222". Private.
+  /// Contact phone in E.164 format, e.g. "+34600111222". Private. Required for Tourists (from sign-up), needed by Guides to publish.
   phone         String?
   hasWhatsapp   Boolean  @default(false) @map("has_whatsapp")
   hasViber      Boolean  @default(false) @map("has_viber")
@@ -346,7 +350,7 @@ model Service {
   cityId          String        @map("city_id") @db.Uuid
   title           String
   description     String
-  /// Price per person, in minor units (cents).
+  /// Price of one Booking (one Slot), whatever the number of guests, in minor units (cents).
   priceAmount     Int           @map("price_amount")
   currency        String        @default("EUR") @db.Char(3)
   durationMinutes Int           @map("duration_minutes")
@@ -442,6 +446,21 @@ model Favorite {
   @@map("favorites")
 }
 
+/// Categories a user likes (picked in Profile or told to the assistant): the app lists them
+/// first and the assistant favours them. Personal preference, so it goes with the user.
+model FavoriteCategory {
+  userId     String   @map("user_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+  @@index([categoryId])
+  @@map("favorite_categories")
+}
+
 // ------------------------------------------------------------
 // Subscriptions
 // ------------------------------------------------------------
@@ -511,9 +530,9 @@ model Booking {
   paymentMethodId   String        @map("payment_method_id") @db.Uuid
   status            BookingStatus @default(pending)
   guestsCount       Int           @map("guests_count")
-  /// Price per person at reservation time, in cents.
+  /// The Service price at reservation time, in cents.
   unitPriceAmount   Int           @map("unit_price_amount")
-  /// unit_price_amount x guests_count.
+  /// Equals unit_price_amount: the price doesn't depend on guests_count.
   totalAmount       Int           @map("total_amount")
   /// Commission at reservation time, in basis points (1000 = 10%).
   commissionBps     Int           @map("commission_bps")

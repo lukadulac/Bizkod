@@ -136,7 +136,7 @@ export default function ServiceDetailScreen() {
 
           <View className="gap-2">
             <SectionTitle title={t('services.meetingPoint')} />
-            <View className="flex-row items-start gap-3 rounded-button border border-border bg-card p-[14px]">
+            <View className="flex-row items-start gap-3 rounded-button bg-glass p-[14px] shadow-md shadow-ink/10">
               <Icon as={MapPin} size={18} className="mt-0.5 text-sage" />
               <Text className="flex-1 text-[14px] leading-[21px]">{s.meetingPoint}</Text>
             </View>
@@ -228,15 +228,19 @@ export default function ServiceDetailScreen() {
             <Text className="font-display text-[22px]">
               {formatMoney(s.priceAmount, s.currency)}
             </Text>
-            <Text variant="caption">{t('services.perPersonShort')}</Text>
+            <Text variant="caption">{t('services.perBookingShort')}</Text>
           </View>
           <View className="flex-1">
             <SubmitButton
-              label={slotId ? t('services.reserve') : t('services.pickSlot')}
-              onPress={() => {
-                if (!slotId) return;
-                router.push({ pathname: '/reserve/[id]', params: { id: s.id, slotId } });
-              }}
+              label={freeSlots.length ? t('services.reserve') : t('services.noSlots')}
+              disabled={!freeSlots.length}
+              onPress={() =>
+                // The date and time are chosen on the reserve screen; a time picked here is preselected.
+                router.push({
+                  pathname: '/reserve/[id]',
+                  params: slotId ? { id: s.id, slotId } : { id: s.id },
+                })
+              }
             />
           </View>
         </View>

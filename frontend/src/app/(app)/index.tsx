@@ -9,5 +9,5 @@ export default function RoleHome() {
   if (!isRoleAllowedHere(role)) return <Redirect href="/wrong-platform" />;
   if (role === 'guide') return <Redirect href="/host" />;
   if (role === 'admin') return <Redirect href="/admin" />;
-  return <Redirect href="/explore" />;
+  return <Redirect href="/map" />;
 }

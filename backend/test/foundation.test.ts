@@ -185,7 +185,7 @@ describe('factories', () => {
       const { booking, payment } = await createBooking({ slotId: slot.id, touristId: tourist.id, status, guestsCount: 2 });
 
       expect(booking.status).toBe(status);
-      expect(booking.totalAmount).toBe(service.priceAmount * 2);
+      expect(booking.totalAmount).toBe(service.priceAmount);
       expect(booking.platformFeeAmount).toBe(Math.round(booking.totalAmount / 10));
       const expectedPayment = { paid: 'succeeded', completed: 'succeeded', no_show: 'succeeded', payment_failed: 'failed' }[
         status as string

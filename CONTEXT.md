@@ -12,7 +12,7 @@ How the terms fit together from the user's side: [docs/user-flows.md](docs/user-
 | **City** (Grad) | Where a Service takes place. Seeded, or proposed by a Guide and approved by an Admin. | `City` / `cities` |
 | **Country** (Država) | Fixed ISO list, seeded. | `Country` / `countries` |
 | **Category** (Kategorija) | A theme (food & drink, nightlife…) or an audience tag (solo-friendly, family-friendly…) of a Service. | `Category` / `categories`, enum `CategoryKind` |
-| **Service** (Usluga) | What a Guide offers in a City, with a price per person, duration, maximum guests and a meeting point. The "post" a Guide publishes. Never deleted, only archived. | `Service` / `services` |
+| **Service** (Usluga) | What a Guide offers in a City, with a price per Booking (the same for any number of guests), duration, maximum guests and a meeting point. The "post" a Guide publishes. Never deleted, only archived. | `Service` / `services` |
 | **Slot** (Termin) | A concrete date and time window in which a Service can be booked. One Booking per Slot. | `ServiceSlot` / `service_slots` |
 | **Subscription** (Pretplata) | The monthly fee (€9.99) a Guide pays per Service to keep it visible. | `ServiceSubscription` / `service_subscriptions` |
 | **Archived** (Arhivirana) | A Service that is hidden and closed to new Bookings because its Subscription expired or an Admin deactivated it. Its history stays. | `ServiceStatus.archived` |

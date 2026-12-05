@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { Compass, Home, Lock, Mail, UserRound } from 'lucide-react-native';
+import { Compass, Home, Lock, Mail, Phone, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -15,10 +15,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
 import { useErrorMessage } from '@/hooks/use-error-message';
-import { isEmail, isValidPassword, PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation';
+import { isE164, isEmail, isValidPassword, PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation';
 import { useAuthStore } from '@/store/auth-store';
 
-type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'terms';
+type Field = 'firstName' | 'lastName' | 'email' | 'phone' | 'password' | 'terms';
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
@@ -29,6 +29,7 @@ export default function RegisterScreen() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -36,10 +37,20 @@ export default function RegisterScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   async function submit() {
+    const normalizedPhone = phone.replace(/[\s()-]/g, '');
     const next: Partial<Record<Field, string>> = {
       firstName: firstName.trim() ? undefined : t('form.required'),
       lastName: lastName.trim() ? undefined : t('form.required'),
       email: isEmail(email) ? undefined : t('form.invalidEmail'),
+      // Tourists need a number: it's prefilled on every reservation and shared once a booking is paid.
+      phone:
+        role !== 'tourist'
+          ? undefined
+          : !normalizedPhone
+            ? t('form.required')
+            : isE164(normalizedPhone)
+              ? undefined
+              : t('form.invalidPhone'),
       password: isValidPassword(password)
         ? undefined
         : t('form.passwordLength', { min: PASSWORD_MIN, max: PASSWORD_MAX }),
@@ -58,6 +69,7 @@ export default function RegisterScreen() {
         lastName: lastName.trim(),
         email: email.trim(),
         password,
+        ...(role === 'tourist' && { phone: normalizedPhone }),
       });
     } catch (err) {
       const apiError = toApiError(err);
@@ -140,6 +152,20 @@ export default function RegisterScreen() {
         autoComplete="email"
         textContentType="emailAddress"
       />
+      {role === 'tourist' ? (
+        <TextField
+          label={t('reserve.phone')}
+          icon={Phone}
+          placeholder={t('auth.register.phonePlaceholder')}
+          hint={t('auth.register.phoneHint')}
+          value={phone}
+          onChangeText={setPhone}
+          error={errors.phone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+        />
+      ) : null}
       <TextField
         label={t('form.password')}
         icon={Lock}

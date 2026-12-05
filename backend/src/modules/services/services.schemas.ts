@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { listParam, pageParams } from '../../lib/http.js';
 
+/** Start times one add-slots request may carry (each repeated `repeatWeeks` times). */
+const MAX_STARTS_PER_REQUEST = 24;
+
 const uuidList = (min: number, max: number) =>
   z
     .array(z.uuid())
@@ -12,7 +15,7 @@ const uuidList = (min: number, max: number) =>
 const serviceFields = {
   title: z.string().trim().min(5).max(120),
   description: z.string().trim().min(20).max(5000),
-  /** Cents per person, €1–€1000. */
+  /** Cents per Booking (any number of guests), €1–€1000. */
   priceAmount: z.number().int().min(100).max(100_000),
   durationMinutes: z.number().int().min(15).max(1440),
   maxGuests: z.number().int().min(1).max(50),
@@ -31,7 +34,11 @@ export const updateServiceSchema = z.object(serviceFields).partial();
 export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
 
 export const addSlotsSchema = z.object({
-  startsAt: z.coerce.date(),
+  /** One start, or several (e.g. 10:00, 14:00 and 18:00 on one day), all created together. */
+  startsAt: z
+    .union([z.coerce.date(), z.array(z.coerce.date()).min(1).max(MAX_STARTS_PER_REQUEST)])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .refine((starts) => new Set(starts.map((d) => d.getTime())).size === starts.length, 'Duplicate start times.'),
   /** How many weekly occurrences to create, the first one included (1 = just this one). */
   repeatWeeks: z.number().int().min(1).max(12).default(1),
 });

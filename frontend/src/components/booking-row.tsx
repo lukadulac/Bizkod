@@ -18,7 +18,7 @@ export function BookingRow({ booking }: { booking: BookingListItem }) {
     <Pressable
       role="link"
       onPress={() => router.push({ pathname: '/bookings/[id]', params: { id: booking.id } })}
-      className="flex-row items-center gap-[14px] rounded-button border border-border bg-card p-3 active:opacity-90"
+      className="flex-row items-center gap-[14px] rounded-button bg-glass p-3 shadow-md shadow-ink/10 active:opacity-90"
     >
       <Photo
         url={booking.service.coverPhoto?.thumbnailUrl}

@@ -3,10 +3,9 @@ import { router } from 'expo-router';
 import {
   CircleAlert,
   CreditCard,
-  Eye,
   Globe2,
+  Heart,
   LogOut,
-  Palette,
   Phone,
   UserRound,
   Wallet,
@@ -15,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { profilesApi, qk } from '@/api/marketplace';
+import { FavoriteCategoriesPicker } from '@/components/favorite-categories-picker';
 import { InitialsAvatar } from '@/components/initials-avatar';
 import { ListGroup, ListRow } from '@/components/list-group';
 import { Photo } from '@/components/photo';
@@ -53,7 +53,7 @@ export function AccountScreen() {
       <Pressable
         role="link"
         onPress={() => router.push('/profile/edit')}
-        className="flex-row items-center gap-[14px] rounded-card border border-border bg-card p-[14px] active:opacity-90"
+        className="flex-row items-center gap-[14px] rounded-card bg-glass p-[14px] shadow-md shadow-ink/10 active:opacity-90"
       >
         {p?.avatar ? (
           <Photo
@@ -92,12 +92,6 @@ export function AccountScreen() {
 
       <ListGroup title={t('account.profile')}>
         <ListRow
-          icon={UserRound}
-          label={t('account.publicProfile')}
-          value={t('account.view')}
-          onPress={() => router.push({ pathname: '/guides/[id]', params: { id: user.id } })}
-        />
-        <ListRow
           icon={Globe2}
           label={t('account.languages')}
           value={p?.languages.join(', ').toUpperCase() || '—'}
@@ -111,7 +105,11 @@ export function AccountScreen() {
         />
       </ListGroup>
 
-      <ListGroup title={t('account.payments')}>
+      <ListGroup title={t('account.other')}>
+        <FavoriteCategoriesPicker profile={p} />
+        {isGuide ? null : (
+          <ListRow icon={Heart} label={t('tabs.saved')} onPress={() => router.navigate('/saved')} />
+        )}
         <ListRow
           icon={CreditCard}
           label={t('account.cards')}
@@ -121,14 +119,16 @@ export function AccountScreen() {
           <ListRow
             icon={Wallet}
             label={t('account.earnings')}
-            onPress={() => router.navigate('/host/earnings')}
+            onPress={() => router.push('/earnings')}
           />
         ) : null}
-      </ListGroup>
-
-      <ListGroup title={t('account.app')}>
-        <ListRow icon={Eye} label={t('account.privacy')} description={t('account.privacyBody')} />
-        <ListRow icon={Palette} label={t('home.uiKit')} onPress={() => router.push('/ui-kit')} />
+        {/* How others see you (name, photo, bio, rating, a Host's live experiences), then log out. */}
+        <ListRow
+          icon={UserRound}
+          label={t('account.publicProfile')}
+          value={t('account.view')}
+          onPress={() => router.push({ pathname: '/guides/[id]', params: { id: user.id } })}
+        />
         <ListRow
           icon={LogOut}
           label={t('home.logOut')}

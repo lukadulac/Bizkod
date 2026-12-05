@@ -15,5 +15,11 @@ export const updateProfileSchema = z.object({
   hasWhatsapp: z.boolean().optional(),
   hasViber: z.boolean().optional(),
   contactHours: z.string().trim().max(200).nullable().optional(),
+  /** Replaces the user's favorite categories, most important first. [] clears them. */
+  favoriteCategoryIds: z
+    .array(z.uuid())
+    .max(10)
+    .transform((ids) => [...new Set(ids)])
+    .optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

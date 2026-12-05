@@ -58,7 +58,7 @@ export default function UiKit() {
           <Text variant="h3">{t('uiKit.headingSample')}</Text>
           <Text>{t('uiKit.bodySample')}</Text>
           <Text variant="muted">{t('uiKit.bodySample')}</Text>
-          <Text variant="price">€35 / person</Text>
+          <Text variant="price">€35 / booking</Text>
         </Section>
 
         <Section title={t('uiKit.buttons')}>

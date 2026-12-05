@@ -32,7 +32,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <View className="items-center gap-3 rounded-card border border-border bg-card px-5 py-8">
+    <View className="items-center gap-3 rounded-card bg-glass px-5 py-8 shadow-md shadow-ink/10">
       <View className="h-14 w-14 items-center justify-center rounded-[18px] bg-secondary">
         <Icon as={icon} size={24} />
       </View>

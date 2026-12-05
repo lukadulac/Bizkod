@@ -4,7 +4,8 @@ import { e164, listParam, pageParams } from '../../lib/http.js';
 export const reserveSchema = z.object({
   slotId: z.uuid(),
   guestsCount: z.number().int().min(1).max(50),
-  touristPhone: e164,
+  /** Optional: defaults to the phone on the Tourist's profile (every Tourist has one). */
+  touristPhone: e164.optional(),
   paymentMethodId: z.uuid(),
 });
 export type ReserveInput = z.infer<typeof reserveSchema>;

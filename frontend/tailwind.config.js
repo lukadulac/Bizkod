@@ -27,6 +27,13 @@ module.exports = {
         positive: 'hsl(var(--positive))',
         placeholder: 'hsl(var(--placeholder))',
         ink: 'hsl(var(--ink))',
+        // Glass surfaces: near-white cards (DEFAULT), the bright edge of floating glass, and the
+        // wash over a real blur (Frost).
+        glass: {
+          DEFAULT: 'hsl(var(--glass) / 0.88)',
+          edge: 'hsl(var(--glass) / 0.8)',
+          wash: 'hsl(var(--glass) / 0.45)',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',

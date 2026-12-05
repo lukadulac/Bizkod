@@ -9,13 +9,15 @@ export function SubmitButton({
   label,
   onPress,
   loading = false,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   loading?: boolean;
+  disabled?: boolean;
 }) {
   return (
-    <Button size="cta" onPress={onPress} disabled={loading} aria-busy={loading}>
+    <Button size="cta" onPress={onPress} disabled={loading || disabled} aria-busy={loading}>
       <Text>{label}</Text>
       {loading ? (
         <View className="h-11 w-11 items-center justify-center rounded-[13px] bg-accent">

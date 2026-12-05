@@ -22,5 +22,9 @@ export const chatSchema = z.object({
     .refine((m) => m.at(-1)?.role === 'user', { message: 'The last message must be from the user.' }),
   /** The City the app is showing, so "what can I do tonight?" needs no city name. */
   cityId: z.uuid().optional(),
+  /** The device's position, if the user allowed it: the assistant then knows the nearest City. */
+  location: z
+    .object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) })
+    .optional(),
 });
 export type ChatInput = z.infer<typeof chatSchema>;

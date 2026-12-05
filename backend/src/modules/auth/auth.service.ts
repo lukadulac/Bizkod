@@ -87,6 +87,7 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
             role: input.role,
             firstName: input.firstName,
             lastName: input.lastName,
+            ...(input.phone && { profile: { create: { phone: input.phone } } }),
           },
         });
         return toPublicUser(user);

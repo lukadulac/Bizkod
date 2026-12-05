@@ -243,7 +243,7 @@ export async function createBooking({
 }: CreateBookingOptions): Promise<{ booking: Booking; payment: Payment | null }> {
   const slot = await prisma.serviceSlot.findUniqueOrThrow({ where: { id: slotId }, include: { service: true } });
   const cardId = paymentMethodId ?? (await defaultCard(touristId)).id;
-  const totalAmount = slot.service.priceAmount * guestsCount;
+  const totalAmount = slot.service.priceAmount; // one price per booking, any number of guests
   const commissionBps = baseConfig.commissionBps;
   const earliest = (a: Date, b: Date) => (a < b ? a : b);
 
