@@ -1,20 +1,44 @@
 import '../global.css';
 import '@/i18n';
 
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import {
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+} from '@expo-google-fonts/space-grotesk';
 import { PortalHost } from '@rn-primitives/portal';
-import { Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'nativewind';
+import { useEffect } from 'react';
 
 import { NAV_THEME } from '@/lib/theme';
 
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
-  const { colorScheme } = useColorScheme();
-  const scheme = colorScheme === 'dark' ? 'dark' : 'light';
+  // Fonts from the design: Inter for text, Space Grotesk for headings and CTAs.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+  });
+  const ready = fontsLoaded || !!fontError;
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
-    <ThemeProvider value={NAV_THEME[scheme]}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+    <ThemeProvider value={NAV_THEME}>
+      {/* Every screen in the design starts with the dark green header. */}
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }} />
       {/* Renders dialogs, popovers and menus from React Native Reusables above every screen. Keep it last. */}
       <PortalHost />
