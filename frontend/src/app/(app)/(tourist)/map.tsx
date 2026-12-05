@@ -3,10 +3,11 @@ import { router } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { qk, servicesApi } from '@/api/marketplace';
+import { GlassSurface } from '@/components/glass';
 import { ServicesMap } from '@/components/services-map';
 import { ServiceRow } from '@/components/service-cards';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
@@ -14,6 +15,7 @@ import { LoadingState } from '@/components/states';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useCurrentCity } from '@/hooks/use-current-city';
+import { THEME } from '@/lib/theme';
 
 export default function MapScreen() {
   const { t } = useTranslation();
@@ -46,21 +48,35 @@ export default function MapScreen() {
         <Pressable
           role="button"
           onPress={() => router.push('/city-picker')}
-          className="h-12 flex-1 flex-row items-center gap-2 rounded-2xl border border-white/30 bg-primary/90 px-4"
+          className="flex-1 active:scale-[0.98]"
         >
-          <Icon as={MapPin} size={18} className="text-primary-foreground" />
-          <Text className="flex-1 font-sans-semibold text-[15px] text-primary-foreground">
-            {city.name}
-          </Text>
-          <Text className="text-[13px] text-primary-foreground/80">
-            {t('map.count', { count: list.length })}
-          </Text>
+          <GlassSurface
+            interactive
+            tint={THEME.primary}
+            fallbackClassName="border-white/30 bg-primary/85"
+            className="h-12 flex-row items-center gap-2 rounded-2xl px-4"
+          >
+            <Icon as={MapPin} size={18} className="text-primary-foreground" />
+            <Text className="flex-1 font-sans-semibold text-[15px] text-primary-foreground">
+              {city.name}
+            </Text>
+            <Text className="text-[13px] text-primary-foreground/80">
+              {t('map.count', { count: list.length })}
+            </Text>
+          </GlassSurface>
         </Pressable>
       </View>
       {services.isLoading ? null : (
         <View
           className="absolute left-0 right-0"
-          style={{ bottom: TAB_BAR_SPACE + insets.bottom - 30 }}
+          style={{
+            bottom:
+              Platform.OS === 'web'
+                ? TAB_BAR_SPACE - 30
+                : Platform.OS === 'ios'
+                  ? insets.bottom + 64
+                  : 12,
+          }}
         >
           <ScrollView
             horizontal

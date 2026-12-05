@@ -31,6 +31,11 @@ function Glows() {
 
 type HeroHeaderProps = ViewProps & {
   children: ReactNode;
+  /**
+   * Pad for the status bar. Off when the parent already insets the content (iOS native tabs adjust
+   * the first scroll view's insets themselves).
+   */
+  topInset?: boolean;
   /** Extra space under the content, e.g. for the tall login header. */
   className?: string;
 };
@@ -39,12 +44,18 @@ type HeroHeaderProps = ViewProps & {
  * The dark green header at the top of every screen in the design, with a 16 px rounded bottom.
  * Handles the status bar inset itself; put a HeaderBar, a title and any controls inside.
  */
-export function HeroHeader({ children, className, style, ...props }: HeroHeaderProps) {
+export function HeroHeader({
+  children,
+  className,
+  style,
+  topInset = true,
+  ...props
+}: HeroHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
     <View
       className={cn('overflow-hidden rounded-b-2xl bg-primary px-5 pb-5', className)}
-      style={[{ paddingTop: insets.top + 12 }, style]}
+      style={[{ paddingTop: (topInset ? insets.top : 0) + 12 }, style]}
       {...props}
     >
       <Glows />

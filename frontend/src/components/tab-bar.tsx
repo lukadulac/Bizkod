@@ -12,13 +12,16 @@ export type TabItems = Record<string, { label: string; icon: LucideIcon }>;
 /** Height the floating bar takes from the bottom of the screen, so content can scroll above it. */
 export const TAB_BAR_SPACE = 68 + 26 + 24;
 
-/** The floating dark-glass tab bar from the design (68 px, 24 px radius, 16 px from the edges). */
+/**
+ * Web only: the floating dark-glass tab bar from the design (68 px, 24 px radius, 16 px from the
+ * edges), frosted with backdrop blur. iOS and Android use the native tab bar (_layout.tsx).
+ */
 export function TabBar({ state, navigateToTab, items }: BottomTabBarProps & { items: TabItems }) {
   const insets = useSafeAreaInsets();
   return (
     <View
       role="tablist"
-      className="absolute left-4 right-4 h-[68px] flex-row items-center justify-between rounded-sheet border border-white/25 bg-primary/90 px-2 shadow-xl shadow-ink/60"
+      className="absolute left-4 right-4 h-[68px] flex-row items-center justify-between rounded-sheet border border-white/25 bg-primary/75 px-2 shadow-xl shadow-ink/60 backdrop-blur-xl backdrop-saturate-150"
       style={{ bottom: Math.max(insets.bottom, 12) + 8 }}
     >
       {state.routes.map((route, index) => {

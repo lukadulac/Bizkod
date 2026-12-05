@@ -7,6 +7,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { locationsApi, qk, servicesApi } from '@/api/marketplace';
 import { Chip } from '@/components/chip';
+import { GlassSurface } from '@/components/glass';
 import { HeaderBar } from '@/components/hero-header';
 import { InitialsAvatar } from '@/components/initials-avatar';
 import { Photo } from '@/components/photo';
@@ -76,13 +77,18 @@ export default function ExploreScreen() {
             role="button"
             accessibilityLabel={t('explore.changeCity')}
             onPress={() => router.push('/city-picker')}
-            className="mt-1 h-[52px] flex-row items-center gap-2.5 rounded-2xl border border-white/40 bg-white/15 px-4 active:opacity-80"
+            className="mt-1 active:scale-[0.98]"
           >
-            <Icon as={MapPin} size={18} className="text-primary-foreground" />
-            <Text className="flex-1 text-[15px] text-primary-foreground">
-              {city ? `${city.name}, ${city.country.name}` : t('explore.pickCity')}
-            </Text>
-            <Icon as={ChevronDown} size={18} className="text-primary-foreground" />
+            <GlassSurface
+              interactive
+              className="h-[52px] flex-row items-center gap-2.5 rounded-2xl px-4"
+            >
+              <Icon as={MapPin} size={18} className="text-primary-foreground" />
+              <Text className="flex-1 text-[15px] text-primary-foreground">
+                {city ? `${city.name}, ${city.country.name}` : t('explore.pickCity')}
+              </Text>
+              <Icon as={ChevronDown} size={18} className="text-primary-foreground" />
+            </GlassSurface>
           </Pressable>
         </>
       }
