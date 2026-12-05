@@ -1,6 +1,6 @@
 # Spec 0003: Marketplace API build plan for two backend developers
 
-**Status:** ready for implementation · **Date:** 2026-12-05
+**Status:** done (all tickets 01–20 built; in the end both tracks were built by one developer, in ticket order) · **Date:** 2026-12-05
 **Related:** [Spec 0002](0002-marketplace.md) (business rules, the source of truth) · [database.md](../database.md) · [user-flows.md](../user-flows.md) · [CONTEXT.md](../../CONTEXT.md) · ADR [0001](../adr/0001-node-express-postgres-prisma.md), [0005](../adr/0005-demo-payment-provider.md), [0006](../adr/0006-file-storage.md)
 **Tickets:** `.scratch/marketplace-backend/issues/`
 

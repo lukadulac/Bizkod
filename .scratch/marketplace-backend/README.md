@@ -1,5 +1,7 @@
 # Marketplace backend: tickets
 
+**Status:** all done (01–20).
+
 Plan and rules: [spec 0003](../../docs/specs/0003-marketplace-api-build-plan.md) (how the work is split) and [spec 0002](../../docs/specs/0002-marketplace.md) (business rules).
 
 | Time | Dev A (supply side) | Dev B (demand side) |

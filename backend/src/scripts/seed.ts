@@ -61,7 +61,14 @@ const DEMO_IDS = {
   subscription: 'd0000000-0000-4000-8000-000000000004',
   subscriptionPayment: 'd0000000-0000-4000-8000-000000000005',
   slot: (index: number) => `d0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
+  pastSlot: (index: number) => `d0000000-0000-4000-8000-0000000002${String(index).padStart(2, '0')}`,
+  pendingBooking: 'd0000000-0000-4000-8000-000000000301',
+  reviewedBooking: 'd0000000-0000-4000-8000-000000000302',
+  toReviewBooking: 'd0000000-0000-4000-8000-000000000303',
+  touristReview: 'd0000000-0000-4000-8000-000000000401',
+  guideReview: 'd0000000-0000-4000-8000-000000000402',
 };
+const HOUR_MS = 60 * 60 * 1000;
 const DEMO_SLOT_COUNT = 7;
 
 /** Profiles, saved cards and one active Service with slots for the next 7 days. Not for production. */
@@ -191,6 +198,107 @@ async function seedDemoMarketplace(touristId: string, guideId: string) {
   }
 
   console.info(`[seed] demo marketplace: 1 active service in Barcelona with ${DEMO_SLOT_COUNT} slots`);
+
+  await seedDemoActivity(touristId, guideId, spain.id, now);
+}
+
+/**
+ * Data for every screen (ticket 20): a city proposal waiting for the Admin, a request waiting for
+ * the Guide, a completed booking with published reviews, and a completed booking still to review.
+ * Created once; re-running the seed leaves them as the demo left them.
+ */
+async function seedDemoActivity(touristId: string, guideId: string, spainId: string, now: Date) {
+  await prisma.city.upsert({
+    where: { countryId_slug: { countryId: spainId, slug: 'sitges' } },
+    create: { countryId: spainId, name: 'Sitges', slug: 'sitges', latitude: 41.2351, longitude: 1.8113, timezone: 'Europe/Madrid', status: 'pending', proposedById: guideId },
+    update: {},
+  });
+
+  // Two past meetings, 3 and 2 days ago, 17:00-20:00 UTC. They never move, so they can't collide with the future slots.
+  for (const [index, daysAgo] of [[0, 3], [1, 2]] as const) {
+    const startsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, 17));
+    await prisma.serviceSlot.upsert({
+      where: { id: DEMO_IDS.pastSlot(index) },
+      create: { id: DEMO_IDS.pastSlot(index), serviceId: DEMO_IDS.service, guideId, startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) },
+      update: {},
+    });
+  }
+
+  const service = await prisma.service.findUniqueOrThrow({ where: { id: DEMO_IDS.service } });
+  const booking = (id: string, slotId: string, guests: number) => {
+    const totalAmount = service.priceAmount * guests;
+    return {
+      id,
+      serviceId: service.id,
+      slotId,
+      touristId,
+      guideId,
+      paymentMethodId: DEMO_IDS.touristCard,
+      guestsCount: guests,
+      unitPriceAmount: service.priceAmount,
+      totalAmount,
+      commissionBps: config.commissionBps,
+      platformFeeAmount: Math.floor((totalAmount * config.commissionBps) / 10_000 + 0.5),
+      currency: service.currency,
+      touristPhone: '+491701234567',
+    };
+  };
+
+  // A request the Guide can accept or decline in the demo (the third future slot).
+  const pendingSlot = await prisma.serviceSlot.findUniqueOrThrow({ where: { id: DEMO_IDS.slot(2) } });
+  if (!(await prisma.booking.findUnique({ where: { id: DEMO_IDS.pendingBooking } }))) {
+    const respondBy = new Date(Math.min(now.getTime() + config.bookingRespondHours * HOUR_MS, pendingSlot.startsAt.getTime()));
+    await prisma.booking.create({ data: { ...booking(DEMO_IDS.pendingBooking, pendingSlot.id, 2), status: 'pending', respondBy } });
+  }
+
+  // Completed meetings, paid through the demo provider.
+  for (const [id, slotId] of [[DEMO_IDS.reviewedBooking, DEMO_IDS.pastSlot(0)], [DEMO_IDS.toReviewBooking, DEMO_IDS.pastSlot(1)]] as const) {
+    if (await prisma.booking.findUnique({ where: { id } })) continue;
+    const slot = await prisma.serviceSlot.findUniqueOrThrow({ where: { id: slotId } });
+    const reservedAt = new Date(slot.startsAt.getTime() - 48 * HOUR_MS);
+    const data = booking(id, slotId, 1);
+    await prisma.booking.create({
+      data: {
+        ...data,
+        status: 'completed',
+        respondBy: new Date(reservedAt.getTime() + config.bookingRespondHours * HOUR_MS),
+        acceptedAt: reservedAt,
+        paidAt: reservedAt,
+        completedAt: slot.endsAt,
+        createdAt: reservedAt,
+        payments: {
+          create: {
+            payerId: touristId,
+            purpose: 'booking',
+            paymentMethodId: DEMO_IDS.touristCard,
+            amount: data.totalAmount,
+            currency: data.currency,
+            status: 'succeeded',
+            providerPaymentId: `pay_demo_seed_${id.slice(-3)}`,
+            idempotencyKey: `seed-booking-${id}`,
+            succeededAt: reservedAt,
+          },
+        },
+      },
+    });
+  }
+
+  // Both sides reviewed the first meeting: published, and counted in the ratings exactly once.
+  if (!(await prisma.review.findUnique({ where: { id: DEMO_IDS.touristReview } }))) {
+    const publishedAt = now;
+    await prisma.$transaction([
+      prisma.review.create({
+        data: { id: DEMO_IDS.touristReview, bookingId: DEMO_IDS.reviewedBooking, serviceId: service.id, authorId: touristId, subjectId: guideId, direction: 'tourist_to_guide', rating: 5, comment: 'Marko knows everyone in Gràcia. Best patatas bravas of the trip.', publishedAt },
+      }),
+      prisma.review.create({
+        data: { id: DEMO_IDS.guideReview, bookingId: DEMO_IDS.reviewedBooking, serviceId: service.id, authorId: guideId, subjectId: touristId, direction: 'guide_to_tourist', rating: 5, comment: 'On time, curious and kind. Welcome back any time.', publishedAt },
+      }),
+      prisma.profile.update({ where: { userId: guideId }, data: { ratingSum: { increment: 5 }, ratingCount: { increment: 1 } } }),
+      prisma.profile.update({ where: { userId: touristId }, data: { ratingSum: { increment: 5 }, ratingCount: { increment: 1 } } }),
+      prisma.service.update({ where: { id: service.id }, data: { ratingSum: { increment: 5 }, ratingCount: { increment: 1 } } }),
+    ]);
+  }
+  console.info('[seed] demo activity: pending city Sitges, 1 pending request, 2 completed bookings (1 reviewed)');
 }
 
 async function main() {
