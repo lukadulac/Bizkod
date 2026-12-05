@@ -3,7 +3,7 @@ import type { AppContext, FeatureModule } from '../../app-context.js';
 import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createServicesController } from './services.controller.js';
-import { createServiceSchema, updateServiceSchema } from './services.schemas.js';
+import { addSlotsSchema, createServiceSchema, updateServiceSchema } from './services.schemas.js';
 
 // Scope: Services (drafts, edit, view), photos, slots, discovery, guide list, favorites, admin
 // Service deactivation. Rules: spec 0002 "Services", "Slots". Tickets 07, 08, 10, 11.
@@ -18,6 +18,10 @@ export const servicesModule: FeatureModule = {
     router.get('/services/mine', ...guide, c.mine);
     router.get('/services/:id', optionalAuth(ctx.config), c.get);
     router.patch('/services/:id', ...guide, validate(updateServiceSchema), c.update);
+
+    router.get('/services/:id/slots', optionalAuth(ctx.config), c.listSlots);
+    router.post('/services/:id/slots', ...guide, validate(addSlotsSchema), c.addSlots);
+    router.delete('/slots/:id', ...guide, c.removeSlot);
     return router;
   },
 };
