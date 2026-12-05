@@ -1,0 +1,83 @@
+# ============================================================
+# Global
+# ============================================================
+# OS / editori
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Env / tajne (commit-uje se samo .env.example)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Logovi
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Node
+node_modules/
+.npm/
+.pnpm-store/
+
+# Lokalna Claude podešavanja
+.claude/settings.local.json
+
+# Office lock fajlovi
+~$*
+
+# ============================================================
+# Backend (/backend) — Express + TypeScript + Prisma
+# ============================================================
+backend/dist/
+backend/build/
+backend/coverage/
+backend/*.tsbuildinfo
+backend/src/generated/
+backend/.cache/
+
+# ============================================================
+# Database (/database) — Postgres u Dockeru
+# ============================================================
+# Lokalni podaci ako se koristi bind mount umesto named volume-a
+database/data/
+database/pgdata/
+database/*.dump
+database/*.sql.gz
+# Napomena: database/migrations/*.sql SE commit-uju
+
+# ============================================================
+# Frontend (/frontend) — React (Vite) ili React Native (Expo)
+# ============================================================
+# React / Vite
+frontend/dist/
+frontend/build/
+frontend/coverage/
+frontend/.vite/
+frontend/*.tsbuildinfo
+
+# React Native / Expo
+frontend/.expo/
+frontend/.expo-shared/
+frontend/web-build/
+frontend/ios/Pods/
+frontend/ios/build/
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/build/
+frontend/*.jks
+frontend/*.keystore
+!frontend/debug.keystore
+frontend/*.p8
+frontend/*.p12
+frontend/*.key
+frontend/*.mobileprovision
+frontend/.metro-health-check*
