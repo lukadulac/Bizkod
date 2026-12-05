@@ -6,11 +6,11 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/services` (Guide) validates every field from the spec 0002 table and creates a `draft`; a `rejected` or `merged` city is refused
-- [ ] Categories: 1–5, at least one `theme`, unknown ids refused; photos attached with purpose `service_photo` and `sort_order`
-- [ ] `PATCH /api/services/:id` edits the Guide's own Service in any status; changing `cityId` outside `draft` returns 409 `INVALID_STATE`; another Guide's Service returns 404
-- [ ] `GET /api/services/mine` lists the caller's Services in every status
-- [ ] `GET /api/services/:id` returns photos, categories, meeting point and the Guide block (name, avatar, rating, languages); non-active Services return 404 to everyone except the owner and Admins
-- [ ] Tests cover validation, category rule, photo attach, city lock after draft, visibility per status and role
+- [x] `POST /api/services` (Guide) validates every field from the spec 0002 table and creates a `draft`; a `rejected` or `merged` city is refused
+- [x] Categories: 1–5, at least one `theme`, unknown ids refused; photos attached with purpose `service_photo` and `sort_order`
+- [x] `PATCH /api/services/:id` edits the Guide's own Service in any status; changing `cityId` outside `draft` returns 409 `INVALID_STATE`; another Guide's Service returns 404
+- [x] `GET /api/services/mine` lists the caller's Services in every status
+- [x] `GET /api/services/:id` returns photos, categories, meeting point and the Guide block (name, avatar, rating, languages); non-active Services return 404 to everyone except the owner and Admins
+- [x] Tests cover validation, category rule, photo attach, city lock after draft, visibility per status and role

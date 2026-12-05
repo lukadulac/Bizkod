@@ -1,6 +1,6 @@
 # Spec 0002 — Marketplace: services, slots, bookings, payments, reviews
 
-**Status:** database built (migration `20261205151654_marketplace`, seed); API modules not built yet · **Date:** 2026-12-05
+**Status:** implemented (database, API, jobs and tests; see "Implementation notes") · **Date:** 2026-12-05
 **Related:** [user-flows.md](../user-flows.md) · [database.md](../database.md) · [CONTEXT.md](../../CONTEXT.md) · [ADR 0005](../adr/0005-demo-payment-provider.md) (payments) · [ADR 0006](../adr/0006-file-storage.md) (files) · [Spec 0001](0001-auth.md) (auth)
 
 ## Problem Statement
@@ -304,7 +304,7 @@ A resource the caller may not see returns **404, not 403**, so ids of other peop
 ## Testing Decisions
 
 - **Same seam as spec 0001: the HTTP API**, through `createApp()`, Vitest and supertest, on the real Postgres test database. `DemoPaymentProvider` and an in-memory `StorageProvider` are injected like `InMemoryMailer`. A fake `Clock` moves time to test deadlines and jobs.
-- `resetDb()` keeps truncating from `users` with `CASCADE`; reference data (countries, cities, categories, plan) is seeded once per suite.
+- `resetDb()` truncates user data from an explicit table list and keeps reference data (countries, seeded cities, categories, plan), which is seeded once per run.
 - Minimum coverage:
   - Services: create as draft; publish fails without photo, contact or approved city; publish with the success card → active and visible; with the insufficient-funds card → 402 and still draft.
   - Slots: overlapping slot → 409; removing a booked slot → 409.
@@ -327,6 +327,18 @@ A resource the caller may not see returns **404, not 403**, so ids of other peop
 - Editing or replying to reviews.
 - Currencies other than EUR, and price localization.
 - GDPR export and anonymization endpoints.
+
+## Implementation notes
+
+Everything in this spec is built (tickets 01–20 in `.scratch/marketplace-backend/`), with 179 integration tests. Nothing was dropped. Decisions made while building:
+
+- **Failed first payment on publish.** A payment row must point at a subscription (`payments_target_check`), so publishing writes the subscription before charging. If the charge fails, that row ends as `expired` (kept as history with its failed payment) and the Service is unchanged.
+- **`repeatWeeks`** is the number of weekly occurrences including the first (1–12), each at the same local time in the city's time zone (DST-safe).
+- **Files are served by id** (`/api/files/:id`, `/api/files/:id/thumbnail`), so the review-photo rule can be checked on every request.
+- **HEIC:** accepted by the type check, but the prebuilt `sharp` can't decode HEVC-encoded HEIC, so those uploads get `415`. The app should send JPEG (`expo-image-picker` can convert).
+- **Contacts** appear only on `GET /bookings/:id`; booking lists leave the `contact` block out.
+- **Extra endpoints:** `GET /admin/users?query=` (find a user to deactivate) and `GET /services/:id/slots?view=manage` (the owner's calendar with bookings).
+- **Known limits:** a Service archived by an Admin can be published again by its Guide (nothing marks why it was archived); a deactivated user's access token keeps working until it expires (≤ 15 min), as specified.
 
 ## Further Notes
 

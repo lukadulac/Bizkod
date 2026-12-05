@@ -6,10 +6,10 @@
 
 **Blocked by:** 01–19 (any dropped tickets are listed as not built)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The backend README lists every endpoint with its role, plus the demo test cards and `POST /api/admin/jobs/run`
-- [ ] Spec 0002's status is updated to "implemented", with a list of anything not built; spec 0003 is marked done
-- [ ] The seed also creates a pending city, a pending Booking and a completed Booking with one published review, so every screen has data
-- [ ] A short demo script (curl or REST client file) walks the main path: publish → reserve → accept with a failing card → retry → contact shown → complete → reviews
-- [ ] `npm test` and `npm run typecheck` pass on `main`
+- [x] The backend README lists every endpoint with its role, plus the demo test cards and `POST /api/admin/jobs/run`
+- [x] Spec 0002's status is updated to "implemented", with a list of anything not built; spec 0003 is marked done
+- [x] The seed also creates a pending city, a pending Booking and a completed Booking with one published review, so every screen has data
+- [x] A short demo script (curl or REST client file) walks the main path: publish → reserve → accept with a failing card → retry → contact shown → complete → reviews
+- [x] `npm test` and `npm run typecheck` pass on `main`

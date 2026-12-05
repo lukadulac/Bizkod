@@ -6,10 +6,10 @@
 
 **Blocked by:** 14, 11
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/admin/users/:id/deactivate` sets `deactivated_at` and deletes the user's refresh tokens; deactivating an Admin or an already deactivated user → 409
-- [ ] For a Guide: all Services archived, live subscriptions canceled
-- [ ] Future `pending`, `payment_failed` and `paid` Bookings where the user is the Tourist or the Guide are canceled with `canceled_by = admin`; paid ones are fully refunded
-- [ ] The user disappears from search, the guide list and public profiles; past Bookings, payments and reviews stay
-- [ ] Tests cover deactivating a Guide with an active Service and a paid future Booking (refund created, Service archived), and a Tourist with a pending Booking; the user can't log in afterwards
+- [x] `POST /api/admin/users/:id/deactivate` sets `deactivated_at` and deletes the user's refresh tokens; deactivating an Admin or an already deactivated user → 409
+- [x] For a Guide: all Services archived, live subscriptions canceled
+- [x] Future `pending`, `payment_failed` and `paid` Bookings where the user is the Tourist or the Guide are canceled with `canceled_by = admin`; paid ones are fully refunded
+- [x] The user disappears from search, the guide list and public profiles; past Bookings, payments and reviews stay
+- [x] Tests cover deactivating a Guide with an active Service and a paid future Booking (refund created, Service archived), and a Tourist with a pending Booking; the user can't log in afterwards
