@@ -107,6 +107,9 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
       if (!(await verifyPassword(user.passwordHash, input.password))) {
         throw invalidCredentials();
       }
+      // Checked after the password, with the same error, so the response doesn't reveal
+      // whether an account exists or was deactivated.
+      if (user.deactivatedAt) throw invalidCredentials();
       // Along the way, clean up this User's expired sessions (so the table does not grow unbounded).
       await prisma.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
       const tokens = await issueTokens(user);
@@ -117,9 +120,13 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
     async refresh(refreshToken: string): Promise<TokenPair> {
       const record = await prisma.refreshToken.findUnique({
         where: { tokenHash: hashToken(refreshToken) },
-        include: { user: { select: { id: true, role: true } } },
+        include: { user: { select: { id: true, role: true, deactivatedAt: true } } },
       });
       if (!record) throw invalidRefreshToken();
+      if (record.user.deactivatedAt) {
+        await revokeAllSessions(record.userId);
+        throw invalidRefreshToken();
+      }
       // An expired token is merely expired — even if it was once rotated, it is not a theft signal.
       if (record.expiresAt.getTime() <= Date.now()) throw invalidRefreshToken();
 
@@ -153,7 +160,7 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
 
     async getCurrentUser(userId: string): Promise<PublicUser> {
       const user = await prisma.user.findUnique({ where: { id: userId } });
-      if (!user) throw Errors.unauthorized();
+      if (!user || user.deactivatedAt) throw Errors.unauthorized();
       return toPublicUser(user);
     },
 

@@ -392,6 +392,59 @@ describe('requireAuth + requireRole', () => {
   });
 });
 
+describe('deactivated users', () => {
+  async function deactivate(userId: string) {
+    await prisma.user.update({ where: { id: userId }, data: { deactivatedAt: new Date() } });
+  }
+
+  it('refuses login with correct credentials, with the same error as a wrong password', async () => {
+    const { api } = buildTestApp();
+    const { user } = await registerAndLogin(api);
+    await deactivate(user.id);
+
+    const res = await login(api);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(res.body).not.toHaveProperty('accessToken');
+  });
+
+  it('refuses refresh and deletes all of the user\'s sessions', async () => {
+    const { api } = buildTestApp();
+    const first = await registerAndLogin(api);
+    const second = await login(api);
+    await deactivate(first.user.id);
+
+    const res = await api().post('/api/auth/refresh').send({ refreshToken: first.refreshToken });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+    expect(await prisma.refreshToken.count({ where: { userId: first.user.id } })).toBe(0);
+
+    const other = await api().post('/api/auth/refresh').send({ refreshToken: second.body.refreshToken });
+    expect(other.status).toBe(401);
+  });
+
+  it('rejects /me with a still-valid access token', async () => {
+    const { api } = buildTestApp();
+    const { accessToken, user } = await registerAndLogin(api);
+    await deactivate(user.id);
+
+    const res = await api().get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('does not affect other, active users', async () => {
+    const { api } = buildTestApp();
+    const tourist = await registerAndLogin(api);
+    const guide = await registerAndLogin(api, validGuide);
+    await deactivate(tourist.user.id);
+
+    expect((await login(api, validGuide.email, validGuide.password)).status).toBe(200);
+    const refreshed = await api().post('/api/auth/refresh').send({ refreshToken: guide.refreshToken });
+    expect(refreshed.status).toBe(200);
+  });
+});
+
 describe('rate limiting', () => {
   it('blocks login after the configured number of attempts', async () => {
     const { api } = buildTestApp({ config: { authRateLimitMax: 3 } });
