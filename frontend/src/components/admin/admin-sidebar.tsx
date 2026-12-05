@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { InitialsAvatar } from '@/components/initials-avatar';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -36,12 +37,10 @@ export function AdminSidebar() {
   return (
     <View role="navigation" className="w-[260px] justify-between bg-primary px-4 py-6">
       <View className="gap-8">
-        <View className="gap-1 px-3">
+        <View className="gap-2 px-3">
+          <BrandLogo height={30} />
           <Text variant="overline" className="text-primary-foreground/60">
             {t('admin.console')}
-          </Text>
-          <Text variant="h2" className="text-primary-foreground">
-            {t('common.appName')}
           </Text>
         </View>
         <View className="gap-1">

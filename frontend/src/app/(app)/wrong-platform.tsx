@@ -2,6 +2,7 @@ import { LogOut, Monitor, Smartphone } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { HeroHeader } from '@/components/hero-header';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -24,6 +25,9 @@ export default function WrongPlatformScreen() {
     <View className="flex-1 bg-background">
       <HeroHeader className="pb-10">
         <View className="w-full max-w-[520px] gap-2 self-center">
+          <View className="mb-6">
+            <BrandLogo height={28} />
+          </View>
           <Text variant="overline" className="text-primary-foreground/70">
             {user ? t(`roles.${user.role}`) : ''}
           </Text>
