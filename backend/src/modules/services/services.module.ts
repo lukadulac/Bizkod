@@ -1,13 +1,23 @@
 import { Router } from 'express';
 import type { AppContext, FeatureModule } from '../../app-context.js';
+import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
+import { createServicesController } from './services.controller.js';
+import { createServiceSchema, updateServiceSchema } from './services.schemas.js';
 
-// Owner: Dev A (supply side). Scope: services, photos, slots, discovery, guide list, favorites, admin service deactivation.
-// Rules: docs/specs/0002-marketplace.md. Tickets: 07, 08, 10, 11 (.scratch/marketplace-backend/issues).
-// Routes use full paths (they are mounted under /api), e.g. router.get('/services/:id', ...).
+// Scope: Services (drafts, edit, view), photos, slots, discovery, guide list, favorites, admin
+// Service deactivation. Rules: spec 0002 "Services", "Slots". Tickets 07, 08, 10, 11.
 export const servicesModule: FeatureModule = {
   name: 'services',
-  router: (_ctx: AppContext) => {
+  router: (ctx: AppContext) => {
     const router = Router();
+    const c = createServicesController(ctx);
+    const guide = [requireAuth(ctx.config), requireRole('guide')];
+
+    router.post('/services', ...guide, validate(createServiceSchema), c.create);
+    router.get('/services/mine', ...guide, c.mine);
+    router.get('/services/:id', optionalAuth(ctx.config), c.get);
+    router.patch('/services/:id', ...guide, validate(updateServiceSchema), c.update);
     return router;
   },
 };
