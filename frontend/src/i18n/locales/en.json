@@ -724,22 +724,22 @@
     }
   },
   "assistant": {
-    "open": "Ask the trip assistant",
+    "open": "Ask AI",
     "title": "Trip assistant",
-    "subtitle": "Ask me what to do and I'll find hosts",
-    "subtitleCity": "Ideas for {{city}}, from local hosts",
-    "emptyTitle": "What are you in the mood for?",
-    "emptyBody": "Tell me your plans, budget or who you travel with, and I'll suggest experiences you can book.",
+    "online": "Online",
+    "today": "Today",
+    "greeting": "Hi! I can help you plan your trip. Tell me what you feel like doing and when.",
+    "greetingCity": "Hi! I can help you plan your time in {{city}}. Tell me what you feel like doing and when.",
     "suggestions": {
-      "food": "Where can I eat like a local?",
-      "tonight": "Something fun to do tonight",
-      "solo": "I'm travelling solo, what do you recommend?",
-      "budget": "Best experiences under 30 EUR"
+      "liveMusic": "Something with live music",
+      "budget": "Budget-friendly ideas",
+      "firstVisit": "Best for a first visit"
     },
-    "placeholder": "Ask anything about your trip…",
+    "placeholder": "Ask about tours, places, plans…",
+    "message": "Message",
     "send": "Send",
-    "thinking": "Looking for ideas…",
+    "typing": "Assistant is typing",
     "retry": "Try again",
-    "newChat": "Start a new chat"
+    "newChat": "New chat"
   }
 }

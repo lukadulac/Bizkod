@@ -9,7 +9,7 @@ A Tourist who lands in a new City often doesn't know what to filter for. The map
 
 ## Solution
 
-An **Assistant** chat, opened from the sparkle button on the Tourist home screen. The Tourist writes freely; the Assistant searches the marketplace and answers with a short reply plus up to six **Service cards** that open the normal Service screen, where the Tourist books as usual.
+An **Assistant** chat, opened from the "Ask AI" button on the Tourist map (design: "AI chat" artboard in the "Mobilna aplikacija" design file). The Tourist writes freely; the Assistant searches the marketplace and answers with a short reply plus up to six **Service cards** that open the normal Service screen, where the Tourist books as usual.
 
 ## Rules
 

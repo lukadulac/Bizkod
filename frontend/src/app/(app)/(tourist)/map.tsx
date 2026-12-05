@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
+import { MapPin, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
@@ -66,18 +66,37 @@ export default function MapScreen() {
           </GlassSurface>
         </Pressable>
       </View>
-      {services.isLoading ? null : (
-        <View
-          className="absolute left-0 right-0"
-          style={{
-            bottom:
-              Platform.OS === 'web'
-                ? TAB_BAR_SPACE - 30
-                : Platform.OS === 'ios'
-                  ? insets.bottom + 64
-                  : 12,
-          }}
+      <View
+        pointerEvents="box-none"
+        className="absolute left-0 right-0 gap-2.5"
+        style={{
+          bottom:
+            Platform.OS === 'web'
+              ? TAB_BAR_SPACE - 30
+              : Platform.OS === 'ios'
+                ? insets.bottom + 64
+                : 12,
+        }}
+      >
+        {/* The way into the AI trip assistant (design: "Ask AI" pill on the map). */}
+        <Pressable
+          role="button"
+          onPress={() => router.push('/assistant')}
+          className="mr-4 self-end active:scale-95"
         >
+          <GlassSurface
+            interactive
+            tint={THEME.primary}
+            fallbackClassName="border-white/25 bg-primary/80"
+            className="h-11 flex-row items-center gap-2 rounded-icon px-4"
+          >
+            <Icon as={Sparkles} size={16} className="text-primary-foreground" />
+            <Text className="font-sans-semibold text-[14px] text-primary-foreground">
+              {t('assistant.open')}
+            </Text>
+          </GlassSurface>
+        </Pressable>
+        {services.isLoading ? null : (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -100,8 +119,8 @@ export default function MapScreen() {
               </View>
             ))}
           </ScrollView>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 }
