@@ -43,6 +43,8 @@ backend/coverage/
 backend/*.tsbuildinfo
 backend/src/generated/
 backend/.cache/
+# Uploaded images, local storage driver (ADR 0006)
+backend/uploads/
 
 # ============================================================
 # Database (/database) — Postgres in Docker
