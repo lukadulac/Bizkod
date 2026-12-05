@@ -686,28 +686,17 @@
     "note": "Demo: payouts to hosts aren’t part of this version."
   },
   "admin": {
-    "title": "Admin",
     "jobsTitle": "Background jobs",
     "jobsBody": "Runs expiry, completion, renewals, review publishing and cleanup now (they also run every minute).",
     "runJobs": "Run jobs now",
     "jobsDone": "Jobs ran: {{summary}}",
-    "cities_one": "{{count}} city waiting",
-    "cities_other": "{{count}} cities waiting",
-    "noCities": "No city proposals.",
-    "proposedBy_one": "By {{name}} · {{count}} service",
-    "proposedBy_other": "By {{name}} · {{count}} services",
     "noTimezone": "no time zone",
     "approve": "Approve",
     "reject": "Reject",
-    "reports_one": "{{count}} open report",
-    "reports_other": "{{count}} open reports",
-    "noReports": "No open reports.",
-    "reportedBy": "Reported by {{name}}",
     "resolve": "Resolve",
     "resolveRefund": "Resolve + refund",
     "dismiss": "Dismiss",
-    "defaultNote": "Handled in the admin app.",
-    "users": "Users",
+    "defaultNote": "Handled in the admin console.",
     "searchUsers": "Search by name or email",
     "inactive": "Deactivated",
     "deactivate": "Deactivate",
@@ -720,6 +709,78 @@
       "service": "Experience: {{title}}",
       "user": "User: {{name}}",
       "review": "Review ★{{rating}}: {{comment}}"
+    },
+    "console": "Admin console",
+    "nav": {
+      "overview": "Overview",
+      "cities": "Cities",
+      "reports": "Reports",
+      "users": "Users"
+    },
+    "overview": {
+      "title": "Hi, {{name}}",
+      "subtitle": "What needs your attention today.",
+      "pendingCities": "City proposals waiting",
+      "openReports": "Open reports",
+      "activeUsers": "Active users (latest 100)"
+    },
+    "cityStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "merged": "Merged"
+    },
+    "reportStatus": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "citiesPage": {
+      "title": "Cities",
+      "subtitle": "Cities proposed by hosts. Approve them so tourists can find their experiences.",
+      "city": "City",
+      "proposedBy": "Proposed by",
+      "services": "Experiences",
+      "timezone": "Time zone",
+      "timezonePlaceholder": "e.g. Europe/Belgrade",
+      "actions": "Actions",
+      "status": "Status",
+      "empty": "No cities here.",
+      "approved": "{{name}} approved.",
+      "rejected": "{{name}} rejected."
+    },
+    "reportsPage": {
+      "title": "Reports",
+      "subtitle": "Problems reported by tourists and hosts.",
+      "reason": "Reason",
+      "target": "About",
+      "reporter": "Reported by",
+      "handledBy": "Handled",
+      "empty": "No reports here.",
+      "resolved": "Report resolved.",
+      "refunded": "Report resolved and the tourist refunded.",
+      "dismissed": "Report dismissed."
+    },
+    "usersPage": {
+      "title": "Users",
+      "subtitle": "Search accounts and deactivate the ones that break the rules.",
+      "name": "Name",
+      "role": "Role",
+      "joined": "Joined",
+      "active": "Active",
+      "all": "All",
+      "empty": "No users found."
     }
+  },
+  "platform": {
+    "useWeb": {
+      "title": "Admin works on the web",
+      "body": "The admin console runs in the browser. Open the app on your computer and log in there to manage cities, reports and users."
+    },
+    "useApp": {
+      "title": "Get the mobile app",
+      "body": "Tourists and hosts use the app on their phone. Install it on iOS or Android and log in with the same account."
+    },
+    "signedInAs": "Signed in as {{email}}"
   }
 }
