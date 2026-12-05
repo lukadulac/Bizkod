@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { authApi } from '@/api/auth';
 import { configureApiAuth } from '@/api/client';
 import type { PublicUser, RegisterInput } from '@/api/types';
+import { queryClient } from '@/lib/query-client';
 import { tokenStorage } from '@/lib/token-storage';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
@@ -81,6 +82,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 async function signOutLocally(set: (state: Partial<AuthState>) => void) {
   await tokenStorage.clear();
+  // Never show one account's cached data to the next.
+  queryClient.clear();
   set({ status: 'signedOut', user: null, accessToken: null });
 }
 

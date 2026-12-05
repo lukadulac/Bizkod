@@ -1,0 +1,79 @@
+import type { ReactNode } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { HeroHeader } from '@/components/hero-header';
+import { TAB_BAR_SPACE } from '@/components/tab-bar';
+import { Text } from '@/components/ui/text';
+import { THEME } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+
+type ScreenProps = {
+  /** Content of the green header (HeaderBar, title, search…). */
+  header: ReactNode;
+  children: ReactNode;
+  /** Leave room for the floating tab bar. */
+  withTabBar?: boolean;
+  /** Pull to refresh. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /** Pinned under the scroll area (e.g. a Reserve bar). */
+  footer?: ReactNode;
+  contentClassName?: string;
+};
+
+/** Standard screen: green header that scrolls with the content, cream page, optional refresh. */
+export function Screen({
+  header,
+  children,
+  withTabBar,
+  onRefresh,
+  refreshing = false,
+  footer,
+  contentClassName,
+}: ScreenProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingBottom: withTabBar
+            ? TAB_BAR_SPACE + insets.bottom
+            : footer
+              ? 24
+              : insets.bottom + 32,
+        }}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={THEME.sage} />
+          ) : undefined
+        }
+      >
+        <HeroHeader className="pb-6">{header}</HeroHeader>
+        <View className={cn('gap-6 px-5 pt-5', contentClassName)}>{children}</View>
+      </ScrollView>
+      {footer ? (
+        <View
+          className="border-t border-border bg-background px-5 pt-3"
+          style={{ paddingBottom: insets.bottom + 12 }}
+        >
+          {footer}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Section title with an optional action on the right ("Current tours · See all"). */
+export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <Text variant="h3" role="heading" className="flex-1">
+        {title}
+      </Text>
+      {action}
+    </View>
+  );
+}

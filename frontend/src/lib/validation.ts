@@ -18,3 +18,6 @@ export function passwordChecks(value: string) {
   };
   return { ...checks, score: Object.values(checks).filter(Boolean).length };
 }
+
+/** E.164 phone: "+" then 7-15 digits (the backend's rule). Strip spaces first. */
+export const isE164 = (value: string) => /^\+[1-9]\d{6,14}$/.test(value);

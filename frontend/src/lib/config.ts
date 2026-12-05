@@ -20,6 +20,16 @@ function resolveApiUrl(): string {
   return `http://${devHost ?? 'localhost'}:${API_PORT}${API_PATH}`;
 }
 
+const apiUrl = resolveApiUrl();
+
 export const config = {
-  apiUrl: resolveApiUrl(),
+  apiUrl,
+  /** Server origin without /api, for the relative file URLs the API returns (/api/files/…). */
+  apiOrigin: apiUrl.replace(/\/api$/, ''),
 } as const;
+
+/** Turns a relative API path such as `/api/files/<id>` into a full URL; full URLs pass through. */
+export function absoluteUrl(path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  return /^https?:\/\//.test(path) ? path : `${config.apiOrigin}${path}`;
+}
