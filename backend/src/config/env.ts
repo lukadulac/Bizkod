@@ -4,8 +4,8 @@ import { z } from 'zod';
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  APP_URL: z.url().default('http://localhost:3000'),
-  CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
+  APP_URL: z.url().default('http://localhost:8081'),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:8081'),
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
   ACCESS_TOKEN_TTL: z.string().regex(/^\d+[smhd]$/, 'use e.g. 15m, 1h').default('15m'),
