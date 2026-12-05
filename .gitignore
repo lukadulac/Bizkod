@@ -81,3 +81,10 @@ frontend/*.p12
 frontend/*.key
 frontend/*.mobileprovision
 frontend/.metro-health-check*
+frontend/expo-env.d.ts
+frontend/.kotlin/
+frontend/*.orig.*
+frontend/*.pem
+# Continuous Native Generation: ios/ i android/ se generišu iz app.json, ne commit-uju se
+frontend/ios/
+frontend/android/
