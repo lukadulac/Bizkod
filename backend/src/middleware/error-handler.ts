@@ -3,11 +3,11 @@ import { AppError, Errors } from '../lib/errors.js';
 
 export const notFoundHandler: RequestHandler = (_req, _res, next) => next(Errors.notFound());
 
-/** Jedini format grešaka u API-ju: `{ error: { code, message, details? } }`. */
+/** The only error format in the API: `{ error: { code, message, details? } }`. */
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const appError = toAppError(err);
   if (appError.status >= 500) {
-    // Bez request body-ja u logu (lozinke, tokeni, PII).
+    // No request body in the log (passwords, tokens, PII).
     console.error('[error]', err instanceof Error ? err.stack : err);
   }
   res.status(appError.status).json({

@@ -1,6 +1,6 @@
 /**
- * Testovi rade TRUNCATE. Odbij da radiš nad bazom koja nije test baza
- * (NODE_ENV=test i ime baze se završava na `_test`).
+ * The tests run TRUNCATE. Refuse to run against a database that is not a test database
+ * (NODE_ENV=test and the database name ends with `_test`).
  */
 export function assertTestDatabase(databaseUrl: string | undefined, nodeEnv = process.env.NODE_ENV) {
   const dbName = databaseUrl ? new URL(databaseUrl).pathname.replace(/^\//, '') : '';

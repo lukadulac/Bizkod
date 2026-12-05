@@ -13,7 +13,7 @@ export const registerSchema = z.object({
   password: newPassword,
   firstName: name,
   lastName: name,
-  // Admin se ne može registrovati (ADR 0003).
+  // Admin cannot be registered (ADR 0003).
   role: z.enum(['tourist', 'guide'], 'Role must be "tourist" or "guide".'),
 });
 

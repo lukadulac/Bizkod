@@ -1,9 +1,34 @@
 # 00. Research summary: who needs this, and where to start
 
 BizKod 9.1 · compiled 2026-12-05 · full detail and all references in
-[01-who-needs-this.md](01-who-needs-this.md) and [02-where-in-the-world.md](02-where-in-the-world.md).
+[01-who-needs-this.md](market/01-who-needs-this.md) and [02-where-in-the-world.md](market/02-where-in-the-world.md).
 
 Each figure below has a source. "Interpretation" marks our own reasoning, not data.
+
+---
+
+## Update: market, niche, business model
+
+Detail in [03-best-fit-market.md](market/03-best-fit-market.md), [04-niches.md](market/04-niches.md) and [05-business-models.md](business/05-business-models.md). Headline figures were re-checked against their sources on 2026-12-05, and corrections were made in those files.
+
+- **Market: Spain (Barcelona, then Valencia) replaces Belgrade as the recommended start. Runner-up: Thailand.**
+  - Spain is #1 in the Global Citizen Solutions Digital Nomad Index 2026 (85.36).
+  - It is #2 by share of Hostelworld solo bookings (6.4%) and #1 on the solo wish list (15.3%).
+  - International tourists spend about EUR 210 per day on trips of 7.1 days (INE, July 2025) and EUR 167 per day on trips of 9.1 days (INE, December 2025).
+  - In December 2025, "activities" were the largest share of tourist spend (24.3%). In July 2025 they were 18.4%.
+  - By contrast, Belgrade's average stay of 2.4 nights does not fit the 1–2 week traveller.
+- **Niche (Interpretation, based on 04):**
+  - Lead with **local food with a social angle**: small groups, eating where locals eat. GetYourGuide "food tour" bookings rose 20% year on year, and 65% of Gen Z (US) are likely to book a food tour.
+  - Also lead with **"local friend / meet people"**: 37.3% of solo travellers travel to meet new people (Hostelworld 2026).
+  - Offer **sports** (a match with a local fan, pickup games) as an add-on.
+  - **Do not lead with nightlife:** there is little demand data, the market is crowded and cheap, and the UK government documents drink-spiking and theft risks in Spain.
+- **Business model (Interpretation, based on 05):**
+  - Build an **open marketplace**: locals set their own prices and niches. Add **platform-side verification**: an ID check (e.g. Stripe Identity) and a payment hold until the experience happens.
+  - Charge a **15–20% commission**, anchored on Airbnb's 20% fee for Experiences and 15% for Services.
+  - **Avoid the "Uber-style" model.** In Uber v Aslam (UK Supreme Court, 2021), drivers were held to be workers. EU Directive 2024/2831 presumes employment where a platform directs and controls the work. Both target platforms that set prices and control work.
+  - Use **free meetups only as a growth feature**; Couchsurfing's 2020 paywall shows the risk of charging later.
+  - Paid hourly companionship carries the highest misuse risk.
+- **Market size:** the experiences market is USD 271B (2025), projected at USD 342B by 2029. Only 33% of gross bookings are online (Arival/Phocuswright via trade press).
 
 ---
 

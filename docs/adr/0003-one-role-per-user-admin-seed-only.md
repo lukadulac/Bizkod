@@ -1,14 +1,14 @@
-# 0003 — Jedna Uloga po Korisniku, Admin samo kroz seed
+# 0003 — One Role per User, Admin only through the seed
 
-**Status:** prihvaćeno (2026-12-05)
+**Status:** accepted (2026-12-05)
 
-## Odluka
-- `users.role` je jedna vrednost enuma `Role { admin, tourist, guide }`.
-- Pri registraciji Korisnik bira `tourist` ili `guide`; API odbija `admin` (validacija, ne samo UI).
-- Admin nalog nastaje isključivo seed skriptom (kredencijali iz env varijabli).
+## Decision
+- `users.role` is a single value of the enum `Role { admin, tourist, guide }`.
+- At registration the User chooses `tourist` or `guide`; the API rejects `admin` (validation, not just the UI).
+- The Admin account is created exclusively by the seed script (credentials from env variables).
 
-## Zašto
-- Jednostavno za 12h; sprečava eskalaciju privilegija preko registracije.
+## Why
+- Simple for 12 hours; prevents privilege escalation through registration.
 
-## Posledice
-- Osoba koja želi da bude i Turista i Domaćin treba dva naloga (svesno pojednostavljenje). Ako zatreba, prelazak na tabelu `user_roles` je migracija, ne redizajn.
+## Consequences
+- A person who wants to be both a Tourist and a Guide needs two accounts (a deliberate simplification). If needed, moving to a `user_roles` table is a migration, not a redesign.

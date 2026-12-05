@@ -10,7 +10,7 @@ Thumbs.db
 *.swp
 *.swo
 
-# Env / tajne (commit-uje se samo .env.example)
+# Env / secrets (only .env.example is committed)
 .env
 .env.*
 !.env.example
@@ -28,7 +28,7 @@ node_modules/
 .npm/
 .pnpm-store/
 
-# Lokalna Claude podešavanja
+# Local Claude settings
 .claude/settings.local.json
 
 # Office lock fajlovi
@@ -43,19 +43,21 @@ backend/coverage/
 backend/*.tsbuildinfo
 backend/src/generated/
 backend/.cache/
+# Uploaded images, local storage driver (ADR 0006)
+backend/uploads/
 
 # ============================================================
-# Database (/database) — Postgres u Dockeru
+# Database (/database) — Postgres in Docker
 # ============================================================
-# Lokalni podaci ako se koristi bind mount umesto named volume-a
+# Local data if a bind mount is used instead of a named volume
 database/data/
 database/pgdata/
 database/*.dump
 database/*.sql.gz
-# Napomena: database/migrations/*.sql SE commit-uju
+# Note: database/migrations/*.sql ARE committed
 
 # ============================================================
-# Frontend (/frontend) — React (Vite) ili React Native (Expo)
+# Frontend (/frontend) — React (Vite) or React Native (Expo)
 # ============================================================
 # React / Vite
 frontend/dist/
@@ -85,6 +87,6 @@ frontend/expo-env.d.ts
 frontend/.kotlin/
 frontend/*.orig.*
 frontend/*.pem
-# Continuous Native Generation: ios/ i android/ se generišu iz app.json, ne commit-uju se
+# Continuous Native Generation: ios/ and android/ are generated from app.json and are not committed
 frontend/ios/
 frontend/android/

@@ -5,10 +5,10 @@ const API_PORT = 4000;
 const API_PATH = '/api';
 
 /**
- * Adresa backenda:
- * 1. EXPO_PUBLIC_API_URL ako je postavljen (produkcija, drugačiji host).
+ * Backend address:
+ * 1. EXPO_PUBLIC_API_URL if set (production, a different host).
  * 2. Web → localhost.
- * 3. Telefon u dev-u → IP laptopa sa kog radi Expo dev server (hostUri), da Expo Go radi bez podešavanja.
+ * 3. Phone in dev → IP of the laptop running the Expo dev server (hostUri), so Expo Go works without setup.
  */
 function resolveApiUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL;

@@ -44,6 +44,9 @@ Docs: https://docs.expo.dev/eas/index.md
 
 - Decisions: `../docs/adr/0004-frontend-expo-stack.md`; domain glossary: `../CONTEXT.md` (UI says "Host" / "Tourist"; code uses `guide` / `tourist`).
 - Styling: NativeWind v4 (Tailwind v3) `className` only — no `StyleSheet` unless NativeWind can't express it.
+- UI primitives: **React Native Reusables** (shadcn/ui for React Native). Add a component with `npx @react-native-reusables/cli@latest add <name>` — it copies the source into `src/components/ui/`, where we own and edit it. Check the setup with `npx @react-native-reusables/cli@latest doctor`. Build app-specific components (service card, booking status…) in `src/components/` from these primitives.
+- Design tokens: CSS variables in `src/global.css`, mapped to semantic Tailwind colors (`bg-primary`, `text-muted-foreground`, `border-border`…) in `tailwind.config.js`. Use semantic colors, never raw ones like `bg-neutral-900`. `src/lib/theme.ts` holds the same values for the navigation theme and native props; keep both in sync. Use `cn()` from `@/lib/utils` to merge classes.
+- `tailwind-merge` stays on v2: v3 targets Tailwind v4, and NativeWind v4 uses Tailwind v3.
 - All user-facing text goes through i18n (`useTranslation`, keys in `src/i18n/locales/en.json`); no hardcoded strings.
 - HTTP only through `src/api/client.ts` (axios). Client state in Zustand stores under `src/store/`.
 - Tokens: `expo-secure-store` on native, web fallback (refresh in localStorage, access in memory) — see ADR 0004.

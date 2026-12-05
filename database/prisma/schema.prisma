@@ -1,5 +1,5 @@
-// Izvor istine za šemu baze. Migracije: database/prisma/migrations.
-// Prisma CLI se pokreće iz /backend (vidi backend/prisma.config.ts).
+// Source of truth for the database schema. Migrations: database/prisma/migrations.
+// The Prisma CLI is run from /backend (see backend/prisma.config.ts).
 
 generator client {
   provider            = "prisma-client"
@@ -12,7 +12,7 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Uloga Korisnika (vidi CONTEXT.md). guide = Domaćin.
+/// The User Role (see CONTEXT.md). guide = Guide (UI: "Host"; Serbian: Domaćin).
 enum Role {
   admin
   tourist
@@ -20,18 +20,37 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  /// Čuva se trimovan i lowercase.
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         Role
-  firstName    String   @map("first_name")
-  lastName     String   @map("last_name")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String    @id @default(uuid()) @db.Uuid
+  /// Stored trimmed and lowercase.
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  role          Role
+  firstName     String    @map("first_name")
+  lastName      String    @map("last_name")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Set when the account is deactivated. Users are never deleted: bookings, payments and
+  /// reviews reference them. A deactivated User cannot log in and their Services are archived.
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
 
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
+  profile             Profile?
+  files               File[]
+  services            Service[]
+  slots               ServiceSlot[]
+  bookingsAsTourist   Booking[]            @relation("BookingTourist")
+  bookingsAsGuide     Booking[]            @relation("BookingGuide")
+  paymentMethods      PaymentMethod[]
+  payments            Payment[]
+  reviewsWritten      Review[]             @relation("ReviewAuthor")
+  reviewsReceived     Review[]             @relation("ReviewSubject")
+  favorites           Favorite[]
+  citiesProposed      City[]               @relation("CityProposedBy")
+  citiesReviewed      City[]               @relation("CityReviewedBy")
+  reportsFiled        Report[]             @relation("ReportReporter")
+  reportsResolved     Report[]             @relation("ReportResolvedBy")
+  reportsAgainst      Report[]             @relation("ReportTargetUser")
 
   @@map("users")
 }
@@ -39,7 +58,7 @@ model User {
 model RefreshToken {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
-  /// SHA-256 heš tokena; sam token se nikad ne čuva.
+  /// SHA-256 hash of the token; the token itself is never stored.
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
@@ -54,7 +73,7 @@ model RefreshToken {
 model PasswordResetToken {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
-  /// SHA-256 heš tokena; sam token se nikad ne čuva.
+  /// SHA-256 hash of the token; the token itself is never stored.
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
@@ -64,4 +83,659 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+// ============================================================
+// Marketplace (spec 0002). Business rules: docs/specs/0002-marketplace.md,
+// table reference: docs/database.md.
+//
+// Conventions:
+// - Money is an integer amount in minor units (cents) plus an ISO 4217 currency code.
+// - Rows that other rows depend on (users, services, bookings, payments, reviews) are never
+//   deleted. Their foreign keys use onDelete: Restrict, so the database refuses the delete.
+// - CHECK constraints, partial unique indexes and the slot overlap exclusion constraint are
+//   written by hand at the end of the migration (Prisma cannot express them).
+// ============================================================
+
+/// Theme ("what you do") or audience tag ("who it suits").
+enum CategoryKind {
+  theme
+  audience
+}
+
+/// Cities proposed by Guides wait for Admin approval.
+enum CityStatus {
+  pending
+  approved
+  rejected
+  /// Duplicate of another city; see cities.merged_into_id.
+  merged
+}
+
+enum ServiceStatus {
+  /// Created, not paid for yet; not visible to Tourists.
+  draft
+  /// Paid subscription; visible on the map and bookable.
+  active
+  /// Hidden by the Guide; auto-renewal stops at the end of the paid period.
+  paused
+  /// Subscription expired, or deactivated by an Admin. Hidden, never deleted.
+  archived
+}
+
+enum SubscriptionStatus {
+  active
+  /// Renewal charge failed; grace period with daily retries.
+  past_due
+  /// Ended at period end because the Guide paused the Service.
+  canceled
+  /// Grace period ended without payment.
+  expired
+}
+
+enum BookingStatus {
+  /// Reserved by the Tourist, waiting for the Guide.
+  pending
+  /// Accepted by the Guide, but the charge failed; the Tourist can retry.
+  payment_failed
+  /// Charged. Contact details are revealed to both sides.
+  paid
+  declined
+  /// Guide did not answer, or the Tourist did not pay, in time.
+  expired
+  canceled
+  /// Slot end time passed. Reviews open.
+  completed
+  /// Reported as not having happened. Reviews blocked.
+  no_show
+}
+
+/// Who performed an action that more than one party can perform.
+enum Actor {
+  tourist
+  guide
+  admin
+  system
+}
+
+enum PaymentPurpose {
+  booking
+  subscription
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  partially_refunded
+  refunded
+}
+
+enum RefundStatus {
+  pending
+  succeeded
+  failed
+}
+
+enum ReviewDirection {
+  tourist_to_guide
+  guide_to_tourist
+}
+
+enum FilePurpose {
+  avatar
+  service_photo
+  review_photo
+}
+
+enum FileStatus {
+  /// Uploaded, not attached to anything yet. Cleaned up after 24 h.
+  pending
+  /// Attached to a profile, service or review.
+  ready
+}
+
+enum ReportReason {
+  no_show
+  inappropriate_content
+  safety
+  fraud
+  other
+}
+
+enum ReportStatus {
+  open
+  resolved
+  dismissed
+}
+
+// ------------------------------------------------------------
+// Places and categories
+// ------------------------------------------------------------
+
+/// Fixed ISO 3166-1 list, seeded. Users cannot create countries.
+model Country {
+  id              String   @id @default(uuid()) @db.Uuid
+  /// ISO 3166-1 alpha-2, e.g. "ES".
+  code            String   @unique @db.Char(2)
+  name            String
+  /// IANA time zone used for new cities in this country, e.g. "Europe/Madrid".
+  defaultTimezone String?  @map("default_timezone")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  cities   City[]
+  profiles Profile[]
+
+  @@map("countries")
+}
+
+/// A city where Services take place. Seeded, or proposed by a Guide and approved by an Admin.
+model City {
+  id           String     @id @default(uuid()) @db.Uuid
+  countryId    String     @map("country_id") @db.Uuid
+  name         String
+  /// Lowercase ASCII form of the name; unique per country to block duplicates.
+  slug         String
+  latitude     Float
+  longitude    Float
+  /// IANA time zone. Required once approved (CHECK constraint).
+  timezone     String?
+  status       CityStatus @default(pending)
+  proposedById String?    @map("proposed_by_id") @db.Uuid
+  reviewedById String?    @map("reviewed_by_id") @db.Uuid
+  reviewedAt   DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  /// Set when status = merged: the city this duplicate was merged into.
+  mergedIntoId String?    @map("merged_into_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  country    Country   @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  proposedBy User?     @relation("CityProposedBy", fields: [proposedById], references: [id], onDelete: Restrict)
+  reviewedBy User?     @relation("CityReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+  mergedInto City?     @relation("CityMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom City[]    @relation("CityMerge")
+  services   Service[]
+
+  @@unique([countryId, slug])
+  @@index([status])
+  @@map("cities")
+}
+
+model Category {
+  id        String       @id @default(uuid()) @db.Uuid
+  slug      String       @unique
+  name      String
+  kind      CategoryKind
+  /// Icon name used by the app, e.g. "utensils".
+  icon      String?
+  sortOrder Int          @default(0) @map("sort_order")
+  isActive  Boolean      @default(true) @map("is_active")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  services ServiceCategory[]
+
+  @@map("categories")
+}
+
+// ------------------------------------------------------------
+// Profiles and files
+// ------------------------------------------------------------
+
+/// Public profile, one per User (both roles). Contact fields are private: the API returns them
+/// only inside a paid Booking between the two parties.
+model Profile {
+  userId        String   @id @map("user_id") @db.Uuid
+  bio           String?
+  avatarFileId  String?  @unique @map("avatar_file_id") @db.Uuid
+  homeCountryId String?  @map("home_country_id") @db.Uuid
+  /// ISO 639-1 codes, e.g. {en,es}.
+  languages     String[] @default([])
+  /// Guide contact phone in E.164 format, e.g. "+34600111222". Private.
+  phone         String?
+  hasWhatsapp   Boolean  @default(false) @map("has_whatsapp")
+  hasViber      Boolean  @default(false) @map("has_viber")
+  /// When the Guide can be reached, free text, e.g. "9-21 every day". Private.
+  contactHours  String?  @map("contact_hours")
+  /// Sum and count of published ratings received; average = sum / count.
+  ratingSum     Int      @default(0) @map("rating_sum")
+  ratingCount   Int      @default(0) @map("rating_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  avatar      File?    @relation(fields: [avatarFileId], references: [id], onDelete: SetNull)
+  homeCountry Country? @relation(fields: [homeCountryId], references: [id], onDelete: Restrict)
+
+  @@map("profiles")
+}
+
+/// Metadata of an uploaded image. The bytes live in the storage backend (ADR 0006) under storage_key.
+model File {
+  id             String      @id @default(uuid()) @db.Uuid
+  ownerId        String      @map("owner_id") @db.Uuid
+  purpose        FilePurpose
+  /// Path in the storage backend, e.g. "service_photo/2026/12/<uuid>.webp". Never derived from the user's file name.
+  storageKey     String      @unique @map("storage_key")
+  mimeType       String      @map("mime_type")
+  sizeBytes      Int         @map("size_bytes")
+  width          Int
+  height         Int
+  checksumSha256 String      @map("checksum_sha256") @db.Char(64)
+  status         FileStatus  @default(pending)
+  attachedAt     DateTime?   @map("attached_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  avatarOf     Profile?
+  servicePhoto ServicePhoto?
+  reviewPhoto  ReviewPhoto?
+
+  @@index([ownerId])
+  @@index([status, createdAt])
+  @@map("files")
+}
+
+// ------------------------------------------------------------
+// Services, slots, favorites
+// ------------------------------------------------------------
+
+/// What a Guide offers in a City (a "post"). Never deleted: archived instead.
+model Service {
+  id              String        @id @default(uuid()) @db.Uuid
+  guideId         String        @map("guide_id") @db.Uuid
+  cityId          String        @map("city_id") @db.Uuid
+  title           String
+  description     String
+  /// Price per person, in minor units (cents).
+  priceAmount     Int           @map("price_amount")
+  currency        String        @default("EUR") @db.Char(3)
+  durationMinutes Int           @map("duration_minutes")
+  maxGuests       Int           @map("max_guests")
+  /// Where to meet, as shown to the Tourist, e.g. "In front of the Liceu metro exit".
+  meetingPoint    String        @map("meeting_point")
+  /// Meeting point coordinates; this is where the Service appears on the map.
+  latitude        Float
+  longitude       Float
+  status          ServiceStatus @default(draft)
+  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(3)
+  pausedAt        DateTime?     @map("paused_at") @db.Timestamptz(3)
+  archivedAt      DateTime?     @map("archived_at") @db.Timestamptz(3)
+  /// Sum and count of published tourist_to_guide ratings for this Service.
+  ratingSum       Int           @default(0) @map("rating_sum")
+  ratingCount     Int           @default(0) @map("rating_count")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  guide         User                  @relation(fields: [guideId], references: [id], onDelete: Restrict)
+  city          City                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  categories    ServiceCategory[]
+  photos        ServicePhoto[]
+  slots         ServiceSlot[]
+  subscriptions ServiceSubscription[]
+  bookings      Booking[]
+  reviews       Review[]
+  favorites     Favorite[]
+  reports       Report[]
+
+  @@index([cityId, status])
+  @@index([guideId])
+  @@map("services")
+}
+
+model ServiceCategory {
+  serviceId  String @map("service_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([serviceId, categoryId])
+  @@index([categoryId])
+  @@map("service_categories")
+}
+
+model ServicePhoto {
+  serviceId String @map("service_id") @db.Uuid
+  /// A file is attached to at most one place.
+  fileId    String @unique @map("file_id") @db.Uuid
+  sortOrder Int    @default(0) @map("sort_order")
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  file    File    @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([serviceId, fileId])
+  @@map("service_photos")
+}
+
+/// A concrete time window in which a Service can be booked. One Booking per slot.
+model ServiceSlot {
+  id        String    @id @default(uuid()) @db.Uuid
+  serviceId String    @map("service_id") @db.Uuid
+  /// Copy of services.guide_id, so the database can forbid overlapping slots of one Guide
+  /// across all of their Services (exclusion constraint).
+  guideId   String    @map("guide_id") @db.Uuid
+  startsAt  DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime  @map("ends_at") @db.Timestamptz(3)
+  /// Removed by the Guide. Kept (not deleted) because bookings may reference it.
+  removedAt DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  service  Service   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  guide    User      @relation(fields: [guideId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+
+  @@index([serviceId, startsAt])
+  @@map("service_slots")
+}
+
+/// A Tourist's saved Service.
+model Favorite {
+  userId    String   @map("user_id") @db.Uuid
+  serviceId String   @map("service_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, serviceId])
+  @@index([serviceId])
+  @@map("favorites")
+}
+
+// ------------------------------------------------------------
+// Subscriptions
+// ------------------------------------------------------------
+
+model SubscriptionPlan {
+  id             String   @id @default(uuid()) @db.Uuid
+  /// Stable key used in code, e.g. "monthly".
+  code           String   @unique
+  name           String
+  priceAmount    Int      @map("price_amount")
+  currency       String   @default("EUR") @db.Char(3)
+  intervalMonths Int      @default(1) @map("interval_months")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subscriptions ServiceSubscription[]
+
+  @@map("subscription_plans")
+}
+
+/// Monthly fee that keeps one Service visible. A new row starts each time a lapsed Service is
+/// reactivated, so the history of periods is kept.
+model ServiceSubscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  serviceId          String             @map("service_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  /// Card charged on renewal.
+  paymentMethodId    String?            @map("payment_method_id") @db.Uuid
+  status             SubscriptionStatus @default(active)
+  /// Price copied from the plan when the subscription started.
+  priceAmount        Int                @map("price_amount")
+  currency           String             @default("EUR") @db.Char(3)
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(3)
+  /// True after the Guide paused the Service: no renewal at period end.
+  cancelAtPeriodEnd  Boolean            @default(false) @map("cancel_at_period_end")
+  /// When the renewal job should try to charge next (renewal or past_due retry).
+  nextChargeAt       DateTime?          @map("next_charge_at") @db.Timestamptz(3)
+  canceledAt         DateTime?          @map("canceled_at") @db.Timestamptz(3)
+  endedAt            DateTime?          @map("ended_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  service       Service          @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  plan          SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethod?   @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  payments      Payment[]
+
+  @@index([serviceId])
+  @@index([status, nextChargeAt])
+  @@map("service_subscriptions")
+}
+
+// ------------------------------------------------------------
+// Bookings
+// ------------------------------------------------------------
+
+/// A Tourist's reservation of one slot (the agreed meeting). Prices are copied at reservation time.
+model Booking {
+  id                String        @id @default(uuid()) @db.Uuid
+  serviceId         String        @map("service_id") @db.Uuid
+  slotId            String        @map("slot_id") @db.Uuid
+  touristId         String        @map("tourist_id") @db.Uuid
+  /// Copy of services.guide_id for the Guide's queries and for reviews.
+  guideId           String        @map("guide_id") @db.Uuid
+  /// Card the Tourist chose; charged automatically when the Guide accepts.
+  paymentMethodId   String        @map("payment_method_id") @db.Uuid
+  status            BookingStatus @default(pending)
+  guestsCount       Int           @map("guests_count")
+  /// Price per person at reservation time, in cents.
+  unitPriceAmount   Int           @map("unit_price_amount")
+  /// unit_price_amount x guests_count.
+  totalAmount       Int           @map("total_amount")
+  /// Commission at reservation time, in basis points (1000 = 10%).
+  commissionBps     Int           @map("commission_bps")
+  /// Platform's share of total_amount; the Guide earns the rest.
+  platformFeeAmount Int           @map("platform_fee_amount")
+  currency          String        @default("EUR") @db.Char(3)
+  /// Tourist's phone (E.164) for this booking only. Shown to the Guide after payment.
+  touristPhone      String        @map("tourist_phone")
+  /// Guide must accept or decline by this time (24 h, capped at slot start).
+  respondBy         DateTime      @map("respond_by") @db.Timestamptz(3)
+  /// After a failed charge: Tourist must pay by this time (12 h, capped at slot start).
+  payBy             DateTime?     @map("pay_by") @db.Timestamptz(3)
+  acceptedAt        DateTime?     @map("accepted_at") @db.Timestamptz(3)
+  paidAt            DateTime?     @map("paid_at") @db.Timestamptz(3)
+  declinedAt        DateTime?     @map("declined_at") @db.Timestamptz(3)
+  expiredAt         DateTime?     @map("expired_at") @db.Timestamptz(3)
+  canceledAt        DateTime?     @map("canceled_at") @db.Timestamptz(3)
+  canceledBy        Actor?        @map("canceled_by")
+  cancelReason      String?       @map("cancel_reason")
+  completedAt       DateTime?     @map("completed_at") @db.Timestamptz(3)
+  noShowAt          DateTime?     @map("no_show_at") @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  service       Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  slot          ServiceSlot   @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  tourist       User          @relation("BookingTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  guide         User          @relation("BookingGuide", fields: [guideId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  payments      Payment[]
+  reviews       Review[]
+  reports       Report[]
+
+  @@index([touristId, status])
+  @@index([guideId, status])
+  @@index([slotId])
+  @@index([status, respondBy])
+  @@index([status, payBy])
+  @@map("bookings")
+}
+
+// ------------------------------------------------------------
+// Payments (demo provider, ADR 0005)
+// ------------------------------------------------------------
+
+/// A saved card. Only the provider's token and display data are stored, never the card number.
+model PaymentMethod {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  provider                String    @default("demo")
+  /// Provider token, e.g. "pm_demo_...".
+  providerPaymentMethodId String    @unique @map("provider_payment_method_id")
+  brand                   String
+  last4                   String    @db.Char(4)
+  expMonth                Int       @map("exp_month")
+  expYear                 Int       @map("exp_year")
+  isDefault               Boolean   @default(false) @map("is_default")
+  /// Removed by the User. Kept because payments reference it.
+  detachedAt              DateTime? @map("detached_at") @db.Timestamptz(3)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments      Payment[]
+  bookings      Booking[]
+  subscriptions ServiceSubscription[]
+
+  @@index([userId])
+  @@map("payment_methods")
+}
+
+/// One charge attempt. Failed attempts are kept, so a booking or subscription can have several.
+model Payment {
+  id                String         @id @default(uuid()) @db.Uuid
+  payerId           String         @map("payer_id") @db.Uuid
+  purpose           PaymentPurpose
+  /// Exactly one of booking_id / subscription_id is set, matching purpose (CHECK constraint).
+  bookingId         String?        @map("booking_id") @db.Uuid
+  subscriptionId    String?        @map("subscription_id") @db.Uuid
+  paymentMethodId   String?        @map("payment_method_id") @db.Uuid
+  amount            Int
+  currency          String         @default("EUR") @db.Char(3)
+  status            PaymentStatus  @default(pending)
+  provider          String         @default("demo")
+  providerPaymentId String?        @unique @map("provider_payment_id")
+  /// Sent to the provider so a retried request never charges twice.
+  idempotencyKey    String         @unique @map("idempotency_key")
+  /// Provider's decline code, e.g. "insufficient_funds", "card_declined".
+  failureCode       String?        @map("failure_code")
+  failureMessage    String?        @map("failure_message")
+  /// For subscription payments: the period this payment covers.
+  periodStart       DateTime?      @map("period_start") @db.Timestamptz(3)
+  periodEnd         DateTime?      @map("period_end") @db.Timestamptz(3)
+  succeededAt       DateTime?      @map("succeeded_at") @db.Timestamptz(3)
+  failedAt          DateTime?      @map("failed_at") @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payer         User                 @relation(fields: [payerId], references: [id], onDelete: Restrict)
+  booking       Booking?             @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  subscription  ServiceSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethod?       @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+  events        PaymentEvent[]
+
+  @@index([payerId])
+  @@index([bookingId])
+  @@index([subscriptionId])
+  @@map("payments")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  amount           Int
+  currency         String       @default("EUR") @db.Char(3)
+  status           RefundStatus @default(pending)
+  reason           String?
+  /// Who triggered it, e.g. guide (cancellation) or admin.
+  initiatedBy      Actor        @map("initiated_by")
+  providerRefundId String?      @unique @map("provider_refund_id")
+  idempotencyKey   String       @unique @map("idempotency_key")
+  succeededAt      DateTime?    @map("succeeded_at") @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+/// Log of events received from the payment provider (webhooks). provider_event_id makes
+/// processing idempotent: an event delivered twice is handled once.
+model PaymentEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  provider        String    @default("demo")
+  providerEventId String    @unique @map("provider_event_id")
+  type            String
+  paymentId       String?   @map("payment_id") @db.Uuid
+  payload         Json
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+// ------------------------------------------------------------
+// Reviews
+// ------------------------------------------------------------
+
+/// Rating of the other party after a completed Booking. One per side per booking. Blind: hidden
+/// (published_at is null) until both sides have written one or the 14-day window closes.
+model Review {
+  id          String          @id @default(uuid()) @db.Uuid
+  bookingId   String          @map("booking_id") @db.Uuid
+  /// Copy of bookings.service_id, for the Service page.
+  serviceId   String          @map("service_id") @db.Uuid
+  authorId    String          @map("author_id") @db.Uuid
+  subjectId   String          @map("subject_id") @db.Uuid
+  direction   ReviewDirection
+  /// 1-5 (CHECK constraint).
+  rating      Int             @db.SmallInt
+  comment     String?
+  publishedAt DateTime?       @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  service Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  author  User          @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  subject User          @relation("ReviewSubject", fields: [subjectId], references: [id], onDelete: Restrict)
+  photos  ReviewPhoto[]
+  reports Report[]
+
+  @@unique([bookingId, direction])
+  @@index([subjectId, direction, publishedAt])
+  @@index([serviceId, publishedAt])
+  @@map("reviews")
+}
+
+model ReviewPhoto {
+  reviewId  String @map("review_id") @db.Uuid
+  fileId    String @unique @map("file_id") @db.Uuid
+  sortOrder Int    @default(0) @map("sort_order")
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  file   File   @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([reviewId, fileId])
+  @@map("review_photos")
+}
+
+// ------------------------------------------------------------
+// Moderation
+// ------------------------------------------------------------
+
+/// A report to the Admin about a user, service, review or booking (e.g. a no-show).
+/// Exactly one target_* column is set (CHECK constraint).
+model Report {
+  id              String       @id @default(uuid()) @db.Uuid
+  reporterId      String       @map("reporter_id") @db.Uuid
+  reason          ReportReason
+  details         String?
+  targetUserId    String?      @map("target_user_id") @db.Uuid
+  targetServiceId String?      @map("target_service_id") @db.Uuid
+  targetReviewId  String?      @map("target_review_id") @db.Uuid
+  targetBookingId String?      @map("target_booking_id") @db.Uuid
+  status          ReportStatus @default(open)
+  resolvedById    String?      @map("resolved_by_id") @db.Uuid
+  resolvedAt      DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  adminNote       String?      @map("admin_note")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reporter      User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  resolvedBy    User?    @relation("ReportResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  targetUser    User?    @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: Restrict)
+  targetService Service? @relation(fields: [targetServiceId], references: [id], onDelete: Restrict)
+  targetReview  Review?  @relation(fields: [targetReviewId], references: [id], onDelete: Restrict)
+  targetBooking Booking? @relation(fields: [targetBookingId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("reports")
 }

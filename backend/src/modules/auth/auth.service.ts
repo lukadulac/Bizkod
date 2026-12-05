@@ -32,8 +32,8 @@ export interface AuthServiceDeps {
 
 const DAY_MS = 24 * 60 * 60_000;
 /**
- * Ponovna upotreba upravo rotiranog tokena u ovom prozoru tretira se kao mrežni retry
- * (izgubljen odgovor, dva taba), ne kao krađa: 401 bez gašenja ostalih sesija.
+ * Reuse of a just-rotated token within this window is treated as a network retry
+ * (lost response, two tabs), not as theft: 401 without revoking the other sessions.
  */
 const REFRESH_REUSE_GRACE_MS = 30_000;
 
@@ -69,8 +69,8 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
   }
 
   /**
-   * Gasi sve sesije brisanjem redova. `revokedAt` postavlja SAMO rotacija, jer je jedino
-   * tamo ponovna upotreba znak krađe; obrisan token je jednostavno nepoznat (401).
+   * Revokes all sessions by deleting rows. `revokedAt` is set ONLY by rotation, because that is the only
+   * place where reuse signals theft; a deleted token is simply unknown (401).
    */
   async function revokeAllSessions(userId: string, tx: Prisma.TransactionClient = prisma) {
     await tx.refreshToken.deleteMany({ where: { userId } });
@@ -107,32 +107,32 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
       if (!(await verifyPassword(user.passwordHash, input.password))) {
         throw invalidCredentials();
       }
-      // Usput čistimo istekle sesije ovog Korisnika (da tabela ne raste bez granice).
+      // Along the way, clean up this User's expired sessions (so the table does not grow unbounded).
       await prisma.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
       const tokens = await issueTokens(user);
       return { ...tokens, user: toPublicUser(user) };
     },
 
-    /** Rotacija: stari refresh token se opoziva, izdaje se novi par (ADR 0002). */
+    /** Rotation: the old refresh token is revoked, a new pair is issued (ADR 0002). */
     async refresh(refreshToken: string): Promise<TokenPair> {
       const record = await prisma.refreshToken.findUnique({
         where: { tokenHash: hashToken(refreshToken) },
         include: { user: { select: { id: true, role: true } } },
       });
       if (!record) throw invalidRefreshToken();
-      // Istekao token je samo istekao — čak i ako je nekad rotiran, nije signal krađe.
+      // An expired token is merely expired — even if it was once rotated, it is not a theft signal.
       if (record.expiresAt.getTime() <= Date.now()) throw invalidRefreshToken();
 
       if (record.revokedAt) {
-        // Ponovna upotreba već rotiranog tokena posle grace perioda = verovatna krađa.
+        // Reuse of an already rotated token after the grace period = probable theft.
         if (Date.now() - record.revokedAt.getTime() > REFRESH_REUSE_GRACE_MS) {
           await revokeAllSessions(record.userId);
         }
         throw invalidRefreshToken();
       }
 
-      // Opoziv starog i upis novog su atomični; uslovni update rešava trku dva paralelna
-      // /refresh-a (gubitnik dobija 401, bez gašenja sesija).
+      // Revoking the old one and writing the new one are atomic; the conditional update resolves the race of two parallel
+      // /refresh calls (the loser gets 401, without revoking sessions).
       return prisma.$transaction(async (tx) => {
         const { count } = await tx.refreshToken.updateMany({
           where: { id: record.id, revokedAt: null },
@@ -144,8 +144,8 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
     },
 
     /**
-     * Idempotentno: nepoznat token nije greška. Briše (ne opoziva) red, da kasniji pokušaj
-     * sa odjavljenim tokenom ne bi bio protumačen kao krađa i ugasio ostale uređaje.
+     * Idempotent: an unknown token is not an error. Deletes (does not revoke) the row, so that a later attempt
+     * with a logged-out token is not interpreted as theft and does not shut down the other devices.
      */
     async logout(refreshToken: string): Promise<void> {
       await prisma.refreshToken.deleteMany({ where: { tokenHash: hashToken(refreshToken) } });
@@ -158,8 +158,8 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
     },
 
     /**
-     * Ne otkriva da li email postoji: odgovor je odmah isti za sve emailove, a posao
-     * (token + email) radi se u pozadini, pa ni vreme ni greška mailera ne cure u odgovor.
+     * Does not reveal whether the email exists: the response is immediately the same for all emails, and the work
+     * (token + email) is done in the background, so neither the mailer's timing nor its errors leak into the response.
      */
     async requestPasswordReset(email: string): Promise<void> {
       background.run('password-reset-email', async () => {
@@ -169,7 +169,7 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
         const token = generateOpaqueToken();
         const now = new Date();
         await prisma.$transaction([
-          // Novi zahtev poništava ranije neiskorišćene linkove.
+          // A new request invalidates previously unused links.
           prisma.passwordResetToken.updateMany({
             where: { userId: user.id, usedAt: null },
             data: { usedAt: now },
@@ -183,14 +183,14 @@ export function createAuthService({ prisma, mailer, config, background }: AuthSe
           }),
         ]);
 
-        // Spajanje putanja čuva eventualnu pod-putanju u APP_URL (npr. https://x.com/app).
+        // Joining paths preserves any sub-path in APP_URL (e.g. https://x.com/app).
         const resetUrl = new URL(`${config.appUrl.replace(/\/+$/, '')}/reset-password`);
         resetUrl.searchParams.set('token', token);
         await mailer.sendPasswordReset({ to: user.email, resetUrl: resetUrl.toString() });
       });
     },
 
-    /** Postavlja novu lozinku, troši token i odjavljuje sve sesije. */
+    /** Sets the new password, consumes the token and logs out all sessions. */
     async resetPassword({ token, newPassword }: ResetPasswordInput): Promise<void> {
       const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
       if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) throw invalidResetToken();

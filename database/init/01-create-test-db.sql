@@ -1,3 +1,3 @@
--- Izvršava se samo pri prvom kreiranju volume-a.
--- Posebna baza za integracione testove (ista instanca, drugi naziv).
+-- Runs only on first volume creation.
+-- A separate database for integration tests (same instance, different name).
 CREATE DATABASE bizkod_test;

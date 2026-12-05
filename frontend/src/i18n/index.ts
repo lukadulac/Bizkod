@@ -11,7 +11,7 @@ export const resources = {
 export type SupportedLanguage = keyof typeof resources;
 export const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
-/** Jezik uređaja ako ga podržavamo, inače engleski. Novi jezik = novi JSON + unos u `resources`. */
+/** The device language if we support it, otherwise English. New language = new JSON + an entry in `resources`. */
 function detectLanguage(): SupportedLanguage {
   const code = getLocales()[0]?.languageCode;
   return code && code in resources ? (code as SupportedLanguage) : DEFAULT_LANGUAGE;
@@ -21,7 +21,7 @@ void i18n.use(initReactI18next).init({
   resources,
   lng: detectLanguage(),
   fallbackLng: DEFAULT_LANGUAGE,
-  interpolation: { escapeValue: false }, // React već escape-uje
+  interpolation: { escapeValue: false }, // React already escapes
   returnNull: false,
 });
 

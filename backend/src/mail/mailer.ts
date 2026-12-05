@@ -3,12 +3,12 @@ export interface PasswordResetEmail {
   resetUrl: string;
 }
 
-/** Port za slanje emailova. Prava implementacija (transakcioni email servis) je zamena adaptera. */
+/** Port for sending emails. The real implementation (transactional email service) is an adapter swap. */
 export interface Mailer {
   sendPasswordReset(message: PasswordResetEmail): Promise<void>;
 }
 
-/** Mock za razvoj/demo: link za reset se ispisuje u konzolu servera. */
+/** Mock for development/demo: the reset link is printed to the server console. */
 export class ConsoleMailer implements Mailer {
   async sendPasswordReset({ to, resetUrl }: PasswordResetEmail): Promise<void> {
     console.info(`[mail:mock] Password reset for ${to}: ${resetUrl}`);
@@ -16,8 +16,8 @@ export class ConsoleMailer implements Mailer {
 }
 
 /**
- * Za produkciju dok nema pravog email servisa: ništa se ne šalje i ne loguje se ni email ni
- * token (spec 0001: tokeni nikad u logovima; konzolni mock samo u dev modu).
+ * For production until there is a real email service: nothing is sent and neither the email nor the
+ * token is logged (spec 0001: tokens never in logs; console mock only in dev mode).
  */
 export class DisabledMailer implements Mailer {
   async sendPasswordReset(): Promise<void> {
@@ -25,12 +25,12 @@ export class DisabledMailer implements Mailer {
   }
 }
 
-/** Bira adapter po okruženju. ConsoleMailer nikad u produkciji, jer bi reset linkovi završili u logovima. */
+/** Picks the adapter by environment. ConsoleMailer never in production, because reset links would end up in the logs. */
 export function createMailer(nodeEnv: 'development' | 'test' | 'production'): Mailer {
   return nodeEnv === 'production' ? new DisabledMailer() : new ConsoleMailer();
 }
 
-/** Za testove: poruke se čuvaju u memoriji. */
+/** For tests: messages are kept in memory. */
 export class InMemoryMailer implements Mailer {
   readonly sent: PasswordResetEmail[] = [];
 

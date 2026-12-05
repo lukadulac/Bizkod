@@ -14,12 +14,12 @@ export async function verifyPassword(hash: string, password: string): Promise<bo
   }
 }
 
-// Računa se odmah pri učitavanju modula, da ni prvi neuspešan login ne bi bio sporiji.
+// Computed immediately on module load, so even the first failed login is not slower.
 const dummyHash = hashPassword('dummy-password-for-timing-safety');
 
 /**
- * Za nepostojeći email i dalje radimo argon2 verifikaciju, da vreme odgovora
- * ne bi otkrilo da li nalog postoji.
+ * For a nonexistent email we still run the argon2 verification, so that response time
+ * does not reveal whether the account exists.
  */
 export async function burnPasswordVerification(password: string): Promise<void> {
   await verifyPassword(await dummyHash, password);

@@ -3,7 +3,7 @@ import type { Role } from '../generated/prisma/enums.js';
 declare global {
   namespace Express {
     interface Request {
-      /** Postavlja `requireAuth` iz access tokena. */
+      /** Set by `requireAuth` from the access token. */
       user?: { id: string; role: Role };
     }
   }

@@ -1,40 +1,40 @@
 # BizKod frontend
 
-Expo SDK 58 + React Native + TypeScript, za iOS, Android i web. Odluke: [`docs/adr/0004-frontend-expo-stack.md`](../docs/adr/0004-frontend-expo-stack.md).
+Expo SDK 58 + React Native + TypeScript, for iOS, Android and web. Decisions: [`docs/adr/0004-frontend-expo-stack.md`](../docs/adr/0004-frontend-expo-stack.md).
 
-## Pokretanje
+## Getting started
 
 ```bash
-nvm install && nvm use        # Node 24 iz .nvmrc (Expo traži ≥ 22.13)
+nvm install && nvm use        # Node 24 from .nvmrc (Expo requires ≥ 22.13)
 cd frontend
 npm install
 npm run web                   # http://localhost:8081
-npm start                     # QR kod za Expo Go na telefonu (isti Wi-Fi kao laptop)
+npm start                     # QR code for Expo Go on the phone (same Wi-Fi as the laptop)
 ```
 
-Backend mora da radi (`backend/README.md`). Adresa API-ja se sama određuje (web → `localhost:4000`, telefon → IP laptopa); za drugi host kopiraj `.env.example` u `.env` i postavi `EXPO_PUBLIC_API_URL`.
+The backend must be running (`backend/README.md`). The API address is determined automatically (web → `localhost:4000`, phone → laptop IP); for a different host copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
 
-| Skripta                           | Šta radi                                  |
+| Script                            | What it does                              |
 | --------------------------------- | ----------------------------------------- |
-| `npm run web` / `ios` / `android` | dev server za platformu                   |
+| `npm run web` / `ios` / `android` | dev server for the platform               |
 | `npm run typecheck`               | `tsc --noEmit`                            |
-| `npm run lint`                    | ESLint + Prettier provera                 |
-| `npm run format`                  | Prettier formatiranje                     |
-| `npm run doctor`                  | `expo-doctor` (kompatibilnost zavisnosti) |
+| `npm run lint`                    | ESLint + Prettier check                   |
+| `npm run format`                  | Prettier formatting                       |
+| `npm run doctor`                  | `expo-doctor` (dependency compatibility) |
 
-Nove pakete dodaj sa `npx expo install <paket>`, tako dobijaš verzije kompatibilne sa SDK 58.
+Add new packages with `npx expo install <package>` to get versions compatible with SDK 58.
 
-## Struktura
+## Structure
 
 ```
 src/
-  app/            Expo Router rute (svaki fajl = ekran, _layout.tsx = navigator)
-  api/client.ts   jedina axios instanca
-  components/     deljene UI komponente
+  app/            Expo Router routes (each file = a screen, _layout.tsx = navigator)
+  api/client.ts   the only axios instance
+  components/     shared UI components
   hooks/
   i18n/           i18next setup + locales/en.json
-  lib/config.ts   adresa API-ja
-  store/          Zustand store-ovi
-  types/          tipovi API-ja (preslikani iz docs/specs)
-  global.css      Tailwind ulaz za NativeWind
+  lib/config.ts   API address
+  store/          Zustand stores
+  types/          API types (mirrored from docs/specs)
+  global.css      Tailwind entry for NativeWind
 ```

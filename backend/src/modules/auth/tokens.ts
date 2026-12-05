@@ -19,7 +19,7 @@ export function signAccessToken(subject: AccessTokenSubject, config: Config): st
   });
 }
 
-/** Vraća subjekat ili `null` ako je token nevažeći, istekao ili neispravnog oblika. */
+/** Returns the subject or `null` if the token is invalid, expired or malformed. */
 export function verifyAccessToken(token: string, secret: string): AccessTokenSubject | null {
   try {
     const payload = jwt.verify(token, secret, { algorithms: [ALGORITHM] });
@@ -32,12 +32,12 @@ export function verifyAccessToken(token: string, secret: string): AccessTokenSub
   }
 }
 
-/** Nasumičan token visoke entropije (refresh, reset). Klijent dobija ovo, baza samo heš. */
+/** Random high-entropy token (refresh, reset). The client gets this, the database only the hash. */
 export function generateOpaqueToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
-/** SHA-256 je dovoljan za tokene od 256 bita (nije lozinka) i omogućava lookup po hešu. */
+/** SHA-256 is sufficient for 256-bit tokens (not a password) and enables lookup by hash. */
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }

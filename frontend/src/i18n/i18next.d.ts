@@ -2,7 +2,7 @@ import 'i18next';
 
 import type { resources } from './index';
 
-// Tipizirani ključevi: t('common.appName') se proverava pri kompajliranju.
+// Typed keys: t('common.appName') is checked at compile time.
 declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'translation';

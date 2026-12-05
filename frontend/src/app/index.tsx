@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { config } from '@/lib/config';
 
-// Placeholder ekran: potvrđuje da rade Expo Router, NativeWind i i18n. Zamenjuje ga auth tok.
+// Placeholder screen: confirms that Expo Router, NativeWind and i18n work. It will be replaced by the auth flow.
 export default function Index() {
   const { t } = useTranslation();
 

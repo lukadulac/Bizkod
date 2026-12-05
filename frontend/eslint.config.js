@@ -10,7 +10,7 @@ module.exports = defineConfig([
   },
   {
     rules: {
-      // Lažno upozorava na idiomatske `axios.create(...)` i `i18n.use(...)`.
+      // Falsely warns on idiomatic `axios.create(...)` and `i18n.use(...)`.
       'import/no-named-as-default-member': 'off',
     },
   },
