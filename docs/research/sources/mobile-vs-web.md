@@ -20,5 +20,5 @@
   - "Accommodation reservations made on a mobile app typically are for shorter lengths of stay and have lower accommodation ADRs."
 - **Checked:** 2026-12-05, filing text.
 
-**Why it matters:** both leaders get most bookings through the **app**, and the share grows every year. Mobile bookings are smaller and more spontaneous, which fits a small deposit to meet someone. Users who book in an app come back directly, which helps against people arranging later meetings outside the platform (see `../research/idea-validation/05-idea-verdict.md`).
+**Why it matters:** both leaders get most bookings through the **app**, and the share grows every year. Mobile bookings are smaller and more spontaneous, which fits a small deposit to meet someone. Users who book in an app come back directly, which helps against people arranging later meetings outside the platform (see `../idea-validation/05-idea-verdict.md`).
 **Caveat:** these figures count app bookings only. Mobile-browser bookings would push the mobile share higher still.

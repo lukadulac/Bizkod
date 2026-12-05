@@ -22,6 +22,10 @@ Files keep their number prefixes because they cite each other by number, e.g. `[
 | `business/` | [05-business-models.md](business/05-business-models.md) | Business model options, commission, payments, legal risk |
 | `nomads/` | [06-nomads-local-connection.md](nomads/06-nomads-local-connection.md) | Do digital nomads want connections with locals? (Partly) |
 
-**Related folders**
-- [`../sources/`](../sources/): short cards with each key link, the exact quote, why it matters and its caveats
-- [`../pitch/`](../pitch/): what to say in the pitch, and the presentation
+**For the pitch**
+
+| Item | What it is |
+|---|---|
+| [pitch-evidence.md](pitch-evidence.md) | The seven points to make, with exact quotes, pages and caveats |
+| [`presentation/`](presentation/) | The 14-slide deck "Market need: local-connection travel app" (source files + link to the live deck) |
+| [`sources/`](sources/) | One card per key source: link, exact quote, why it matters, caveats |

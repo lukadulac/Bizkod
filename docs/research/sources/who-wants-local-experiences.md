@@ -41,7 +41,7 @@
 ## Solo vs group
 - Solo, young travelers are the most documented "meet people" segment. In Hostelworld 2025, 58% of solo travelers want to meet new people, up from 43% in 2024 ([hostelworld-solo-travel.md](hostelworld-solo-travel.md)).
 - Gen Z plans solo trips far more often than older generations: 33% vs 21% (ToursByLocals, above).
-- **Duos and couples:** no source found that splits local-experience demand for couples. This is a gap. Older travelers prefer small groups: 55% of 50–65-year-olds named small-group tours the most appealing style (MMGY for Globus, Oct 2025, see `../research/market/01-who-needs-this.md` ref 13).
+- **Duos and couples:** no source found that splits local-experience demand for couples. This is a gap. Older travelers prefer small groups: 55% of 50–65-year-olds named small-group tours the most appealing style (MMGY for Globus, Oct 2025, see `../market/01-who-needs-this.md` ref 13).
 
 ## Not verified (don't quote yet)
 - Priceline 2025 Travel Trend Report: "74% of Gen Z more likely to have researched the best destinations to meet new people". The page blocked automated access. Open https://www.travelpulse.com/news/features/priceline-predicts-2025-travel-trends-in-new-report in a browser before using it.

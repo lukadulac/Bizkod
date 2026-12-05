@@ -1,6 +1,6 @@
 # Pitch evidence: what to point out to prove the app is wanted and viable
 
-Seven points, in order. Each has the exact figure, where it is, and what to say. Every figure was checked on the source on 2026-12-05. Details are in [`../sources/`](../sources/).
+Seven points, in order. Each has the exact figure, where it is, and what to say. Every figure was checked on the source on 2026-12-05. Details are in [`sources/`](sources/).
 
 ---
 
@@ -77,7 +77,7 @@ Seven points, in order. Each has the exact figure, where it is, and what to say.
 
 **Say:** "Nomads are a growing group: 18.5M in the US alone, up 153% since 2019. Most are young. A third say loneliness is a main drawback (45% of Gen Z), and 37% of Gen Z don't feel part of local culture. They already use apps like Meetup and Couchsurfing to fix it. Most earn €40–80k, so they can pay. Research shows that locals helping nomads in practical ways reduces friction with residents. That's what our app does."
 
-**Caveat:** The Social Hub sells co-living, and MBO covers US workers only. Nomads mostly fix loneliness with other nomads today, so connecting with locals is our bet (see [digital-nomads.md](../sources/digital-nomads.md)).
+**Caveat:** The Social Hub sells co-living, and MBO covers US workers only. Nomads mostly fix loneliness with other nomads today, so connecting with locals is our bet (see [digital-nomads.md](sources/digital-nomads.md)).
 
 ---
 

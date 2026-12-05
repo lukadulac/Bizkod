@@ -1,11 +1,11 @@
 # Sources: links and why they matter
 
 One file per topic. Each entry gives the link, what it **confirms** (exact quote or figure, checked on the page), **why it matters** for our pitch, and its **caveats**.
-The deep-dive research write-ups live in [`../research/`](../research/).
+The deep-dive research write-ups live in [the research index](../README.md).
 
 | File | Topic |
 |---|---|
-| **[../pitch/pitch-evidence.md](../pitch/pitch-evidence.md)** | **What to point out in the pitch: seven points with exact quotes and pages** |
+| **[../pitch-evidence.md](../pitch-evidence.md)** | **What to point out in the pitch: seven points with exact quotes and pages** |
 | [booking-com-2025.md](booking-com-2025.md) | Booking.com 2025 report: travelers want local communities and authentic culture |
 | [who-wants-local-experiences.md](who-wants-local-experiences.md) | Who these travelers are: age, gender, solo vs group |
 | [hostelworld-solo-travel.md](hostelworld-solo-travel.md) | Hostelworld solo-travel statistics 2025 and 2026 |
