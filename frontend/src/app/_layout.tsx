@@ -14,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { NAV_THEME } from '@/lib/theme';
+import { useAuthStore } from '@/store/auth-store';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -27,11 +28,20 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
-  const ready = fontsLoaded || !!fontError;
+  const status = useAuthStore((s) => s.status);
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+  const ready = (fontsLoaded || !!fontError) && status !== 'loading';
+
+  // Restore the session from the stored refresh token while the splash screen is up.
+  useEffect(() => {
+    void bootstrap();
+  }, [bootstrap]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  const signedIn = status === 'signedIn';
 
   if (!ready) return null;
 
@@ -39,7 +49,16 @@ export default function RootLayout() {
     <ThemeProvider value={NAV_THEME}>
       {/* Every screen in the design starts with the dark green header. */}
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Route guards: each group only exists for the matching session state. */}
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Screen name="ui-kit" />
+      </Stack>
       {/* Renders dialogs, popovers and menus from React Native Reusables above every screen. Keep it last. */}
       <PortalHost />
     </ThemeProvider>
