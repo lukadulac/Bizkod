@@ -6,13 +6,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `GET /api/countries` and `GET /api/categories` are public; categories show active ones by `sort_order`, with `kind`
-- [ ] `GET /api/cities?query=&countryCode=` returns approved cities; a logged-in Guide also gets their own pending ones
-- [ ] `POST /api/cities` (Guide) creates a `pending` city with a computed slug and the country's default time zone; a duplicate slug in the same country returns 409 `CITY_EXISTS` with the existing id
-- [ ] `GET /api/admin/cities?status=pending` lists proposals for the Admin
-- [ ] Approve requires a time zone (from the city or the request), sets `reviewed_by_id` and `reviewed_at`
-- [ ] Merge moves every Service of the pending city to the target and sets `merged` and `merged_into_id` in one transaction; merging into a non-approved city or into itself is refused
-- [ ] Reject sets `rejected`; Services in it stay drafts
-- [ ] Non-admins get 403 on admin routes; tests cover each decision, the duplicate case and pending-city visibility
+- [x] `GET /api/countries` and `GET /api/categories` are public; categories show active ones by `sort_order`, with `kind`
+- [x] `GET /api/cities?query=&countryCode=` returns approved cities; a logged-in Guide also gets their own pending ones
+- [x] `POST /api/cities` (Guide) creates a `pending` city with a computed slug and the country's default time zone; a duplicate slug in the same country returns 409 `CITY_EXISTS` with the existing id
+- [x] `GET /api/admin/cities?status=pending` lists proposals for the Admin
+- [x] Approve requires a time zone (from the city or the request), sets `reviewed_by_id` and `reviewed_at`
+- [x] Merge moves every Service of the pending city to the target and sets `merged` and `merged_into_id` in one transaction; merging into a non-approved city or into itself is refused
+- [x] Reject sets `rejected`; Services in it stay drafts
+- [x] Non-admins get 403 on admin routes; tests cover each decision, the duplicate case and pending-city visibility

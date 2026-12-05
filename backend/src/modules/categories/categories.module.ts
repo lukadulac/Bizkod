@@ -1,13 +1,19 @@
 import { Router } from 'express';
 import type { AppContext, FeatureModule } from '../../app-context.js';
 
-// Owner: Dev B (demand side). Scope: categories.
-// Rules: docs/specs/0002-marketplace.md. Tickets: 03 (.scratch/marketplace-backend/issues).
-// Routes use full paths (they are mounted under /api), e.g. router.get('/categories/:id', ...).
+// Scope: categories (theme and audience tags). Rules: docs/specs/0002-marketplace.md. Ticket 03.
 export const categoriesModule: FeatureModule = {
   name: 'categories',
-  router: (_ctx: AppContext) => {
+  router: (ctx: AppContext) => {
     const router = Router();
+    router.get('/categories', async (_req, res) => {
+      const categories = await ctx.prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: { id: true, slug: true, name: true, kind: true, icon: true },
+      });
+      res.json({ categories });
+    });
     return router;
   },
 };

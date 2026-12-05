@@ -27,3 +27,15 @@ export function requireRole(...roles: Role[]): RequestHandler {
     next();
   };
 }
+
+/**
+ * For public routes whose answer depends on who asks (e.g. an owner sees their own drafts).
+ * No header → anonymous. A header with a bad token → 401, so a client notices an expired token.
+ */
+export function optionalAuth(config: Pick<Config, 'jwtAccessSecret'>): RequestHandler {
+  const required = requireAuth(config);
+  return (req, res, next) => {
+    if (!req.headers.authorization) return next();
+    required(req, res, next);
+  };
+}
